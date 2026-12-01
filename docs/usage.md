@@ -6,7 +6,25 @@ Vision works inside the normal Google Photos website, on any account you ticked 
 
 Open the account with your **newest** photos and scroll. When its photos end, the next older account continues below, under its email address, with month and day headings. Rows keep each photo's real shape, as in Google's own grid. Videos show their length.
 
-Accounts follow one another and are never mixed by date. An account whose newest photo is newer than the current account's is left out of the timeline, so start from the newest account.
+Here accounts follow one another and are not mixed by date. An account whose newest photo is newer than the current account's is left out, so start from the newest account or use the Vision window.
+
+## Vision window
+
+The **Vision** button at the bottom right opens all your accounts together, whichever account you are in.
+
+| Tab | Shows |
+|---|---|
+| All photos | Every account mixed by date, with a month list to jump |
+| Favourites | Favourites of every account |
+| Videos, Screenshots | What Google's own search returns for those words, so results may be incomplete or depend on the account's language |
+| On this day | Photos from today's date in earlier years |
+| Duplicates | Likely copies, after you press **Look for duplicates** |
+
+**Copies** have the same file key and size in Google Photos. **Possible copies** were taken at the same moment with the same size, in different accounts. Vision only lists them: compare them, then delete in the owning account.
+
+## Select and download
+
+Hover over a photo that Vision shows and click its circle (on a phone, tap the circle). While something is selected, clicking a photo selects it. Press **Download** to save the files, or **Clear**. Photos in Google's own grid can't be selected this way.
 
 ## On this day
 
@@ -46,7 +64,8 @@ By default, photos from your other accounts open in Google Photos in a new tab, 
 
 Turn on **Open photos in the same tab** in the popup to use Vision's viewer instead:
 
-- ← and → move between photos. In the timeline this continues across months and accounts.
+- ← and →, or a swipe, move between photos. In the timeline and in **All photos** this continues across months and accounts.
+- Click the photo to zoom.
 - **Edit, share or delete** opens Google's own page for that photo inside the tab. Deleting there deletes the real photo.
 - **Open in new tab** is always available, and Ctrl+click (⌘+click on a Mac) skips the viewer.
 
@@ -56,4 +75,4 @@ Photos from the current account always open in Google's own viewer.
 
 - Naming, merging or hiding faces
 - Creating or changing albums
-- Selecting several photos at once
+- Deleting, archiving or sharing several photos at once

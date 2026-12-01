@@ -12,7 +12,7 @@ const wrap = (payload) => `)]}'\n\n123\n${JSON.stringify([['wrb.fr', 'lcxiM', pa
 const page = (body) => toPage(readData(body));
 const IST = 5.5 * 36e5;
 const item = ['KEY', ['https://thumb', 10, 20], 1700000000000, 'dedup', IST];
-assert.deepEqual(page(wrap(JSON.stringify([[item], 'NEXT', '42']))), { items: [{ key: 'KEY', thumb: 'https://thumb', taken: 1700000000000, offset: IST, day: new Date(2023, 10, 15).getTime(), ratio: 0.5, video: 0 }], next: 'NEXT', last: 42 });
+assert.deepEqual(page(wrap(JSON.stringify([[item], 'NEXT', '42']))), { items: [{ key: 'KEY', thumb: 'https://thumb', taken: 1700000000000, offset: IST, day: new Date(2023, 10, 15).getTime(), ratio: 0.5, pixels: '10x20', dedup: 'dedup', video: 0 }], next: 'NEXT', last: 42 });
 assert.deepEqual(page(wrap(JSON.stringify([null, null]))), { items: [], next: null, last: null });
 assert.throws(() => page(wrap(null)), /rejected/);
 assert.throws(() => page('nothing'), /no wrb\.fr/);
@@ -158,5 +158,34 @@ assert.deepEqual(refreshPlan({ ...cache, fullAt: now - 8 * 864e5 }, cache.newest
 assert.deepEqual([...replaceFrom(new Map([[30, [1]], [20, [2]], [10, [3]]]), 20, new Map([[40, [9]], [20, [8]]]))], [[40, [9]], [20, [8]], [10, [3]]]);
 assert.deepEqual(onThisDay(new Map([[at(2025, 5, 20), []], [at(2023, 5, 20), []], [at(2024, 5, 20), []], [at(2024, 5, 21), []]]), now), [at(2024, 5, 20), at(2023, 5, 20)]);
 assert.ok(ZONE >= 14 * 36e5);
+
+// Mixed dates, copies and downloads.
+const { mergeMonths, findCopies, rowStyle } = globalThis.PM;
+const mixed = mergeMonths([new Map([[at(2025, 5, 2), [1]], [at(2024, 0, 1), [2]]]), new Map([[at(2025, 5, 9), [3]], [at(2025, 5, 2), [4]]])]);
+assert.deepEqual([...mixed].map(([m, { days, sources }]) => [m, sources, [...days]]), [
+  [at(2025, 5, 1), [0, 1], [[at(2025, 5, 9), [3]], [at(2025, 5, 2), [1, 4]]]],
+  [at(2024, 0, 1), [0], [[at(2024, 0, 1), [2]]]],
+]);
+const photo = (account, key, dedup, taken, pixels = '10x10') => ({ account, item: { key, dedup, taken, pixels, video: 0 } });
+const copies = findCopies([
+  photo(one, 'a', 'same', 1), photo(two, 'b', 'same', 2), // copies by Google's key
+  photo(one, 'j', 'key', 3), photo(two, 'k', 'key', 4, '20x20'), // same key, other size: not a copy
+  photo(one, 'c', 'x', 5), photo(two, 'd', 'y', 5), // same moment and size
+  photo(one, 'e', 'p', 7), photo(one, 'f', 'q', 7), photo(two, 'g', 'r', 7), // a burst: left out
+  photo(one, 'h', '', 9, 'undefinedxundefined'), photo(two, 'i', '', 9, 'undefinedxundefined'), // unknown size: left out
+]);
+assert.deepEqual(copies.exact.map((g) => g.map((e) => e.item.key)), [['a', 'b']]);
+assert.deepEqual(copies.possible.map((g) => g.map((e) => e.item.key)), [['c', 'd']]);
+assert.ok(rowStyle(360).row < rowStyle(800).row && !rowStyle(1200).row);
+
+const asked = [];
+let listener;
+globalThis.chrome = { runtime: { id: 'me', onMessage: { addListener: (f) => { listener = f; } } }, downloads: { download: async ({ url }) => { asked.push(url); } } };
+await import('./background.js');
+const ok = 'https://photos.fife.usercontent.google.com/pw/x=d?authuser=1';
+const reply = await new Promise((resolve) => assert.equal(listener({ type: 'download', urls: [ok, 'https://evil.com/x', 'http://lh3.googleusercontent.com/x', 'https://googleusercontent.com.evil.com/x', 'nonsense'] }, { id: 'me' }, resolve), true));
+assert.deepEqual(asked, [ok]);
+assert.deepEqual(reply, { started: 1, error: 'not a Google photo address' });
+assert.equal(listener({ type: 'download', urls: [ok] }, { id: 'other' }, () => {}), false);
 
 console.log('all checks passed');

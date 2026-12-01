@@ -19,6 +19,8 @@ First try this: open `chrome://extensions`, click the reload arrow on Vision, th
 | "This search has no words or known name" | Type the search instead of clicking a suggestion. |
 | A person isn't merged | Give them the same name in each account, then reload. |
 | "could not read combined storage" | Vision could not confirm the numbers against Google's own, so it hides the total. |
+| Download starts fewer files than selected | The message says why. Some browsers don't let extensions download. |
+| A downloaded photo lacks its location | Google may remove location data from these downloads. Download from Google Photos itself or Google Takeout instead. |
 | Video won't play in the same-tab viewer | Use **Open in new tab**. |
 | "signed out" | Sign in to that account again and reload. |
 

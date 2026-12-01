@@ -9,21 +9,24 @@ Plain JavaScript and CSS. No build step, no dependencies.
 | `vision/manifest.json` | Extension definition |
 | `vision/lib.js` | Requests to Google, response parsing, merging and layout maths. Shared by the page and the popup |
 | `vision/content.js`, `content.css` | Everything added to the Google Photos page |
+| `vision/background.js` | Starts downloads, for Google's photo hosts only |
 | `vision/options.*` | Settings popup |
-| `vision/check.js` | Checks for `lib.js` (not shipped) |
+| `vision/check.js` | Checks for `lib.js` and `background.js` (not shipped) |
+| `tests/` | Page tests: a fake Google Photos driven in headless Chrome (not shipped) |
 
 ## Run
 
 1. Load the `vision` folder with **Load unpacked** in `chrome://extensions`.
 2. After a change, reload the extension and the Google Photos tab.
-3. Run the checks with Node 18 or newer:
+3. Run the checks with Node 22 or newer. The page tests also need Chrome (set `CHROME` to its path if it isn't found):
 
 ```bash
 cd vision
 npm test
+npm run test:page
 ```
 
-The checks cover `lib.js` only. Test page changes by hand in Google Photos.
+The page tests use a fake page, so also try changes in the real Google Photos. Both run on GitHub for every push.
 
 ## How it works
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.0.0 (2026-12-01)
+
+Added
+
+- **Vision window:** a Vision button opens every account together, mixed by date, from whichever account is open. It has tabs for all photos, favourites, videos, screenshots, on this day and duplicates.
+- **Duplicates:** lists likely copies across accounts. It never deletes anything.
+- **Select and download:** tick photos that Vision shows and download them.
+- **Phone layout:** smaller rows, larger touch targets and a settings page that fits.
+- **Viewer:** swipe, zoom, download and faster stepping. It stays off by default.
+- Automatic tests of the page itself, run on GitHub for every change.
+
+Changed
+
+- New permission: `downloads`, used only when you press Download.
+
 ## 4.2.0 (2026-12-01)
 
 Added

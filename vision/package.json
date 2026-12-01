@@ -1,1 +1,1 @@
-{ "type": "module", "license": "AGPL-3.0-only", "scripts": { "test": "node check.js" } }
+{ "type": "module", "license": "AGPL-3.0-only", "scripts": { "test": "node check.js", "test:page": "node ../tests/page.mjs" } }

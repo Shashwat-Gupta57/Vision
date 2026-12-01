@@ -26,7 +26,7 @@ We have not confirmed that extensions run in an installed app window. If Vision 
 
 - Keep **Desktop site** on. Google's phone layout has not been tested.
 - Photos may open in the Google Photos app, possibly in the wrong account. If so, turn on **Open photos in the same tab** in Vision's popup.
-- Buttons, the slider and photo rows are sized for a computer.
+- From version 5.0.0, rows, buttons and the settings page fit a phone. **Download** may not work, because Android browsers may not allow extensions to download.
 - To update, install the new `vision.crx` the same way.
 
 If it fails, [open an issue](https://github.com/Shashwat-Gupta57/Vision/issues) with your Android and Edge versions and the exact message. Hide faces, photos and email addresses.

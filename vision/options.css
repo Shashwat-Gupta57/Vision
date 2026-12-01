@@ -36,3 +36,4 @@ button:disabled { opacity: .5; cursor: default; }
 .switch input:checked { background: #34c759; }
 .switch input:checked::after { translate: 16px; }
 .hint { font-size: 12px; }
+@media (pointer: coarse) { body { width: auto; max-width: 480px; margin: 0 auto; } ul { max-height: none; } }

@@ -41,7 +41,7 @@
   const toItem = (i) => {
     const video = Object(i.at(-1))[76647426];
     const offset = offsetOf(i[2], i[4]);
-    return { key: i[0], thumb: i[1]?.[0], taken: i[2], offset, day: dayOf(i[2], offset), ratio: shape(i[1]?.[1], i[1]?.[2]), video: video ? Number(video[0]) || 1 : 0 };
+    return { key: i[0], thumb: i[1]?.[0], taken: i[2], offset, day: dayOf(i[2], offset), ratio: shape(i[1]?.[1], i[1]?.[2]), pixels: `${i[1]?.[1]}x${i[1]?.[2]}`, dedup: typeof i[3] === 'string' ? i[3] : '', video: video ? Number(video[0]) || 1 : 0 };
   };
 
   // Rows that all miss what we need mean the format moved: say so instead of showing nothing.
@@ -129,6 +129,7 @@
   // Every request here is read-only. The first lists by date taken, newest first, starting at `from`.
   const listPage = async (tokens, pageId = null, from = null) => toPage(await rpc(tokens, 'lcxiM', [pageId, from, 500, null, 1, 1]));
   const searchPage = async (tokens, text, pageId = null) => toPage(await rpc(tokens, 'EzkLib', [text, null, pageId]));
+  const favouritesPage = async (tokens, pageId = null) => toPage(await rpc(tokens, 'EzkLib', ['Favorites', [[5, '8', 0, 9]], pageId]));
   const personPage = async (tokens, id, pageId = null) => toPage(await rpc(tokens, 'EzkLib', [null, null, pageId, null, 50, null, 1, [null, [[[[[null, id]]]]]]]));
   async function albumPage(tokens, album, pageId = null) {
     const data = await rpc(tokens, 'snAcKc', [album.id, pageId, null, album.authKey]);
@@ -268,6 +269,42 @@
     return months;
   }
 
+  // Several accounts' days as one timeline: Map of month start -> { days, sources (positions in the list) }, newest first.
+  function mergeMonths(list) {
+    const months = new Map();
+    for (const [source, days] of list.entries()) {
+      for (const [start, part] of byMonth(days)) {
+        if (!months.has(start)) months.set(start, { days: new Map(), sources: [] });
+        const month = months.get(start);
+        month.sources.push(source);
+        for (const [day, shapes] of part) month.days.set(day, [...month.days.get(day) ?? [], ...shapes]);
+      }
+    }
+    for (const month of months.values()) month.days = new Map([...month.days].sort(([a], [b]) => b - a));
+    return new Map([...months].sort(([a], [b]) => b - a));
+  }
+
+  // Sets of copies among [{ account, item }]. exact: Google's key for the file and the size match. possible: same moment, size
+  // and length in different accounts; moments with several photos in one account (bursts) are left out.
+  function findCopies(entries) {
+    const groupBy = (list, key) => {
+      const groups = new Map();
+      for (const entry of list) {
+        const k = key(entry.item);
+        if (k) groups.set(k, [...groups.get(k) ?? [], entry]);
+      }
+      return [...groups.values()].filter((g) => g.length > 1);
+    };
+    const exact = groupBy(entries, (i) => i.dedup && `${i.dedup}|${i.pixels}|${i.video}`);
+    const taken = new Set(exact.flat());
+    const possible = groupBy(entries.filter((e) => !taken.has(e)), (i) => (/^\d+x\d+$/.test(i.pixels) ? `${i.taken}|${i.pixels}|${i.video}` : ''))
+      .filter((g) => new Set(g.map((e) => e.account)).size === g.length);
+    return { exact, possible };
+  }
+
+  // Row height for the space available: phones get smaller rows.
+  const rowStyle = (width) => (width < 500 ? { row: 110, gap: 2, minDay: 120, dayGap: 8 } : width < 900 ? { row: 150 } : {});
+
   // Justified layout of one month, like Google's grid: rows span the width with real photo shapes, and days too
   // small for a full row share a line. Returns the total height and the position of every heading and photo.
   function justify(days, width, { row = 200, gap = 4, heading = 36, dayGap = 16, minDay = 140, stretch = 1.4 } = {}) {
@@ -362,5 +399,5 @@
     ...saved.filter((s) => !found.some((f) => f.email === s.email)).map((s) => ({ ...s, missing: found.length > 0 })),
   ];
 
-  globalThis.PM = { ORIGIN, readTokens, readData, toPage, toPeople, toAlbums, albumPath, mergeAlbums, albumPage, listAlbums, getTokens, listPage, searchPage, personPage, listPeople, nameKey, mergePeople, getQuota, readSizes, quotaMeaning, gb, walk, ZONE, dayOf, withRecovery, explain, replaceFrom, refreshPlan, onThisDay, monthStart, groupDays, byMonth, justify, searchText, scanAccounts, olderThan, accountRows };
+  globalThis.PM = { ORIGIN, readTokens, readData, toPage, toPeople, toAlbums, albumPath, mergeAlbums, albumPage, listAlbums, getTokens, listPage, searchPage, favouritesPage, mergeMonths, findCopies, rowStyle, personPage, listPeople, nameKey, mergePeople, getQuota, readSizes, quotaMeaning, gb, walk, ZONE, dayOf, withRecovery, explain, replaceFrom, refreshPlan, onThisDay, monthStart, groupDays, byMonth, justify, searchText, scanAccounts, olderThan, accountRows };
 })();

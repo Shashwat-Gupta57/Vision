@@ -1,4 +1,5 @@
-// Adds the other accounts to Google Photos: timeline, date slider, search, faces, albums and storage.
+// Adds the other accounts to Google Photos: timeline, date slider, search, faces, albums, storage
+// and the Vision window.
 // It only reads; editing happens in Google's own page for the account that owns the photo.
 const pmNode = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 
@@ -20,7 +21,7 @@ function pmWhy(error) {
 }
 
 (async () => {
-  const { ORIGIN, getTokens, listPage, searchPage, personPage, listPeople, nameKey, mergePeople, mergeAlbums, albumPage, listAlbums, getQuota, readSizes, quotaMeaning, gb, walk, ZONE, replaceFrom, refreshPlan, onThisDay, monthStart, groupDays, byMonth, justify, searchText, scanAccounts, olderThan } = globalThis.PM;
+  const { ORIGIN, getTokens, listPage, searchPage, favouritesPage, mergeMonths, findCopies, rowStyle, personPage, listPeople, nameKey, mergePeople, mergeAlbums, albumPage, listAlbums, getQuota, readSizes, quotaMeaning, gb, walk, ZONE, replaceFrom, refreshPlan, onThisDay, monthStart, groupDays, byMonth, justify, searchText, scanAccounts, olderThan } = globalThis.PM;
   const { accounts = [], sameTab: savedSameTab = false } = await chrome.storage.local.get(['accounts', 'sameTab']);
   let sameTab = savedSameTab;
   chrome.storage.onChanged.addListener((changes) => { if (changes.sameTab) sameTab = changes.sameTab.newValue; });
@@ -49,17 +50,33 @@ function pmWhy(error) {
   const problems = [];
   let mine; // the current account, once read
   let older = []; // accounts that continue below it
+  let begin;
+  let failBegin;
+  const begun = new Promise((resolve, reject) => { begin = resolve; failBegin = reject; }); // mine and connected are set
+  begun.catch(() => {});
   const say = (text) => { status.textContent = [text, ...problems].filter(Boolean).join(' · '); };
   const dayLabel = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const label = (ms) => new Date(ms).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
 
+  const shortName = (email) => email.replace(/@gmail\.com$/, '');
   const opened = new WeakMap(); // photo link -> what the viewer needs
   const photoUrl = ({ account, item }) => `${ORIGIN}/u/${account.n}/${item.path ?? `photo/${encodeURIComponent(item.key)}`}`;
 
   function tile(account, item, block) {
     const link = el('a', { href: photoUrl({ account, item }), target: '_blank', rel: 'noreferrer' });
     opened.set(link, { account, item, block, link });
+    link.title = shortName(account.email);
+    link.dataset.pm = `${account.email}|${item.key}`;
+    const check = el('span', { className: 'pm-check', tabIndex: 0, role: 'checkbox', ariaLabel: 'Select', textContent: '✓' });
+    const pick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggle(link.dataset.pm, { account, item });
+    };
+    check.addEventListener('click', pick);
+    check.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') pick(e); });
     link.addEventListener('click', (e) => {
+      if (selected.size && !e.ctrlKey && !e.metaKey && !e.shiftKey) { pick(e); return; }
       if (!sameTab || e.ctrlKey || e.metaKey || e.shiftKey) return; // normal link: new tab
       e.preventDefault();
       view(opened.get(link));
@@ -74,8 +91,59 @@ function pmWhy(error) {
       const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
       link.append(el('span', { className: 'pm-time', textContent: item.video > 1 ? `${time} ▶` : '▶' }));
     }
+    link.append(check);
+    mark(link);
     return link;
   }
+
+  // ---- Selecting and downloading. Nothing here changes the library. ----
+  const selected = new Map(); // "email|photo key" -> { account, item }
+  const picker = shield(el('div', { id: 'pm-picker', hidden: true, role: 'toolbar', ariaLabel: 'Selected photos' }));
+  const pickCount = el('span', { role: 'status' });
+  const pickSave = el('button', { type: 'button', textContent: 'Download' });
+  const pickClear = el('button', { type: 'button', textContent: 'Clear' });
+  picker.append(pickCount, pickSave, pickClear);
+
+  function mark(link) {
+    const on = selected.has(link.dataset.pm);
+    link.classList.toggle('pm-selected', on);
+    const check = link.querySelector('.pm-check');
+    if (check) check.ariaChecked = String(on);
+  }
+  function drawPicker(text) {
+    picker.hidden = !selected.size && !text;
+    pickCount.textContent = text ?? `${selected.size} selected`;
+    pickSave.hidden = pickClear.hidden = !selected.size;
+    const host = hub.open ? hub : document.body; // a window on top hides everything outside it
+    if (picker.parentElement !== host) host.append(picker);
+  }
+  function toggle(key, photo) {
+    if (!selected.delete(key)) selected.set(key, photo);
+    document.querySelectorAll(`a[data-pm="${CSS.escape(key)}"]`).forEach(mark);
+    drawPicker();
+  }
+  pickClear.onclick = () => {
+    selected.clear();
+    document.querySelectorAll('a.pm-selected').forEach(mark);
+    drawPicker();
+  };
+
+  async function download(photos) {
+    const urls = photos.map(({ account, item }) => `${item.thumb}=${item.video ? 'dv' : 'd'}?authuser=${account.n}`);
+    const { started = 0, error = '' } = await chrome.runtime.sendMessage({ type: 'download', urls }).catch((e) => ({ error: pmWhy(e) })) ?? {};
+    return started === urls.length ? `Started ${started} download${started === 1 ? '' : 's'}` : `Started ${started} of ${urls.length} downloads${error ? ` (${error})` : ''}`;
+  }
+  let pickTimer;
+  pickSave.onclick = async () => {
+    if (selected.size > 50 && !confirm(`Download ${selected.size} files?`)) return;
+    pickSave.disabled = true;
+    const text = await download([...selected.values()]);
+    pickSave.disabled = false;
+    pickClear.onclick();
+    drawPicker(text);
+    clearTimeout(pickTimer);
+    pickTimer = setTimeout(drawPicker, 5000);
+  };
 
   // ---- Where things go. Google Photos is a single-page app, so this is re-checked on a timer. ----
   let scroller;
@@ -117,8 +185,9 @@ function pmWhy(error) {
     const below = (part) => !part.hidden && part.count && part.getBoundingClientRect().top > innerHeight;
     pill.hidden = !(results.hidden ? below(faces) || below(albums) : results.matches);
     placeStorage();
-    if (!pill.isConnected) document.body.append(pill, scrub, info, today, memories, viewer);
-    if (section && !memories.open && !viewer.open) scroller = findScroller(); // our own windows are not Google's scroll area
+    if (!pill.isConnected) document.body.append(pill, scrub, info, today, openHub, hub, viewer);
+    openHub.hidden = location.pathname.includes('/photo/');
+    if (section && !hub.open && !viewer.open) scroller = findScroller(); // our own windows are not Google's scroll area
     if (section && scroller) {
       if (getComputedStyle(scroller).position === 'static') scroller.style.position = 'relative';
       if (section.parentElement !== scroller) scroller.append(section);
@@ -134,7 +203,7 @@ function pmWhy(error) {
   const blocks = new Map(); // element -> block
 
   function layDays(grid, days, width) {
-    const { height, heads, boxes } = justify(days, width);
+    const { height, heads, boxes } = justify(days, width, rowStyle(width));
     grid.style.height = `${height}px`;
     if (grid.children.length !== heads.length + boxes.length) return; // not filled
     [...heads, ...boxes].forEach(({ x, y, w, h }, i) => {
@@ -172,6 +241,7 @@ function pmWhy(error) {
     widths.observe(grid);
     const add = (account, more) => {
       items.push(...more.filter((i) => !links.has(i.key) && links.set(i.key, tile(account, i))));
+      items.sort((a, b) => b.taken - a.taken);
       const state = loose.get(grid);
       state.days = fillDays(grid, items, (i) => links.get(i.key));
       state.width = grid.clientWidth;
@@ -180,7 +250,17 @@ function pmWhy(error) {
     return { grid, add };
   }
 
-  const size = (block) => layDays(block.grid, block.days, list.clientWidth || 1000);
+  const size = (block) => layDays(block.grid, block.days, block.el.clientWidth || 1000);
+  // One month of one or more accounts, filled while it is near the screen.
+  function addBlock(parent, accountsIn, start, days, before = null) {
+    const block = { accounts: accountsIn, start, days, el: el('div', { className: 'pm-month' }), grid: el('div', { className: 'pm-days' }) };
+    block.el.pmBlock = block;
+    block.el.append(el('h3', { textContent: label(start) }), block.grid);
+    parent.insertBefore(block.el, before);
+    size(block);
+    observer.observe(block.el);
+    return block;
+  }
   new ResizeObserver(() => blocks.forEach(size)).observe(list);
 
   // complete: account.days is final, so months that vanished go and loaded months that differ are read again.
@@ -191,12 +271,9 @@ function pmWhy(error) {
     for (const [start, days] of months) {
       let block = account.blocks.get(start);
       if (!block) {
-        block = { account, start, el: el('div'), grid: el('div', { className: 'pm-days' }) };
-        block.el.append(el('h3', { textContent: label(start) }), block.grid);
+        block = addBlock(account.el, [account], start, days, [...account.el.children].find((e) => e.pmBlock?.start < start));
         account.blocks.set(start, block);
         blocks.set(block.el, block);
-        account.el.insertBefore(block.el, [...account.el.children].find((e) => blocks.get(e)?.start < start) ?? null);
-        observer.observe(block.el);
       }
       const differs = JSON.stringify([...block.days ?? []]) !== JSON.stringify([...days]);
       if (block.items && !(complete && differs)) continue;
@@ -216,13 +293,13 @@ function pmWhy(error) {
     }
   }
 
-  async function fetchMonth({ account, start }) {
+  async function fetchMonth({ accounts: from, start }) {
     const items = [];
-    await walk(account.tokens, { from: monthStart(start, 1) - 1 + ZONE, until: start - ZONE }, (batch) => {
-      items.push(...batch.filter((i) => monthStart(i.day) === start));
-    });
+    await Promise.all(from.map((account) => walk(account.tokens, { from: monthStart(start, 1) - 1 + ZONE, until: start - ZONE }, (batch) => {
+      items.push(...batch.filter((i) => monthStart(i.day) === start).map((i) => ({ ...i, account })));
+    })));
     if (!items.length) throw new Error('no photos returned');
-    return items;
+    return from.length > 1 ? items.sort((a, b) => b.taken - a.taken) : items;
   }
 
   async function fill(block) {
@@ -230,7 +307,7 @@ function pmWhy(error) {
       block.items ??= fetchMonth(block);
       const items = await block.items;
       if (!block.near) return;
-      block.days = fillDays(block.grid, items, (item) => tile(block.account, item, block));
+      block.days = fillDays(block.grid, items, (item) => tile(item.account, item, block));
       size(block);
     } catch (error) {
       block.items = null; // scrolling back retries
@@ -240,7 +317,7 @@ function pmWhy(error) {
 
   const observer = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) {
-      const block = blocks.get(target);
+      const block = target.pmBlock;
       block.near = isIntersecting;
       clearTimeout(block.timer);
       if (isIntersecting) block.timer = setTimeout(fill, 150, block); // skips months flown past while dragging
@@ -276,6 +353,8 @@ function pmWhy(error) {
     await save({ [key]: { at: now, fullAt: plan.read === 'recent' ? cached.fullAt : now, newest: account.newest, days: [...account.days] } });
   }
 
+  const indexOnce = (account) => (account.indexing ??= index(account).catch((error) => { account.indexing = null; throw error; }));
+
   // People or albums of an account: shown from cache at once and checked again in the background.
   async function cachedList(kind, account, read, onChange) {
     const key = `${kind}:${account.email}`;
@@ -299,12 +378,11 @@ function pmWhy(error) {
   const todayOpen = el('button', { type: 'button' });
   const todayHide = el('button', { type: 'button', textContent: '✕', ariaLabel: 'Hide for today' });
   today.append(todayOpen, todayHide);
-  const memories = shield(el('dialog', { id: 'pm-memories', ariaLabel: 'On this day' }));
   const dateKey = () => new Date().toDateString();
   let hiddenOn = (await chrome.storage.local.get('todayHidden')).todayHidden;
   todayHide.onclick = () => { hiddenOn = dateKey(); today.hidden = true; save({ todayHidden: hiddenOn }); };
 
-  const memoryDays = () => [mine, ...older].filter((a) => a?.days).flatMap((account) => onThisDay(account.days, Date.now()).map((day) => ({ account, day })));
+  const memoryDays = () => [mine, ...connected?.ready ?? []].filter((a) => a?.days).flatMap((account) => onThisDay(account.days, Date.now()).map((day) => ({ account, day })));
 
   function drawToday(onTimeline) {
     const found = onTimeline && hiddenOn !== dateKey() ? memoryDays() : [];
@@ -313,27 +391,175 @@ function pmWhy(error) {
     if (count) todayOpen.textContent = `On this day · ${count} photo${count === 1 ? '' : 's'}`;
   }
 
-  todayOpen.onclick = async () => {
-    const close = el('button', { type: 'button', textContent: '✕', ariaLabel: 'Close', onclick: () => memories.close() });
-    const header = el('header');
-    header.append(el('h2', { textContent: `On this day, ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}` }), close);
-    const body = el('div', { className: 'pm-section' });
-    memories.replaceChildren(header, body);
-    memories.showModal();
+  todayOpen.onclick = () => showHub('today');
+
+  // ---- The Vision window: every account together, mixed by date. ----
+  const hub = shield(el('dialog', { id: 'pm-hub', ariaLabel: 'Vision' }));
+  const openHub = shield(el('button', { id: 'pm-open', type: 'button', textContent: 'Vision', title: 'All accounts together' }));
+  const hubTabs = el('nav');
+  const hubTools = el('div', { className: 'pm-tools' });
+  const hubBody = el('div', { className: 'pm-section' });
+  const hubHead = el('header');
+  const hubClose = el('button', { type: 'button', textContent: '✕', ariaLabel: 'Close' });
+  hubHead.append(hubTabs, hubTools, hubClose);
+  hub.append(hubHead, hubBody);
+  let hubRun = 0;
+  let hubBlocks = [];
+  new ResizeObserver(() => hubBlocks.forEach(size)).observe(hubBody);
+
+  const everyAccount = async () => {
+    await begun;
+    return [mine, ...connected.ready];
+  };
+
+  // Every account's photos as one timeline, whichever account is open and however their dates overlap.
+  async function showAll(alive) {
+    const state = el('p', { role: 'status', textContent: 'Reading dates from all accounts…' });
+    hubBody.append(state);
+    const all = (await everyAccount()).filter((a) => a.newest !== undefined);
+    const done = await Promise.allSettled(all.map(indexOnce));
+    if (!alive()) return;
+    const good = all.filter((_, i) => done[i].status === 'fulfilled');
+    const missed = done.flatMap((r, i) => (r.reason ? [`${all[i].email}: dates not read (${pmWhy(r.reason)})`] : []));
+    state.textContent = [...connected.failed, ...missed].join(' · ');
+    const months = mergeMonths(good.map((a) => a.days));
+    hubBlocks = [...months].map(([start, { days, sources }]) => addBlock(hubBody, sources.map((s) => good[s]), start, days));
+    const jump = el('select', { ariaLabel: 'Jump to month' });
+    jump.append(...hubBlocks.map((block) => el('option', { textContent: label(block.start) })));
+    jump.onchange = () => hubBlocks[jump.selectedIndex].el.scrollIntoView();
+    hubTools.replaceChildren(jump);
+    if (!hubBlocks.length) state.textContent = [state.textContent, 'No photos found.'].filter(Boolean).join(' · ');
+  }
+
+  // A list that every account can return page by page, shown together by date.
+  async function showCollection(alive, load, none) {
+    const state = el('p', { role: 'status', textContent: 'Reading from all accounts…' });
+    const more = el('button', { type: 'button', textContent: 'Show more', hidden: true });
+    const { grid, add } = looseGrid();
+    hubBody.append(state, grid, more);
+    const sources = (await everyAccount()).map((account) => ({ account, next: null, done: false }));
+    const step = async () => {
+      more.disabled = true;
+      const errors = [];
+      await Promise.all(sources.filter((s) => !s.done).map(async (source) => {
+        try {
+          const page = await load(source.account, source.next);
+          if (!alive()) return;
+          source.next = page.next;
+          source.done = !page.next;
+          add(source.account, page.items);
+        } catch (error) {
+          errors.push(`${source.account.email}: could not load (${pmWhy(error)})`);
+        }
+      }));
+      if (!alive()) return;
+      more.disabled = false;
+      more.hidden = sources.every((s) => s.done);
+      state.textContent = [...connected.failed, ...errors].join(' · ') || (grid.childElementCount ? '' : none);
+    };
+    more.onclick = step;
+    await step();
+  }
+
+  async function showToday(alive) {
+    const all = (await everyAccount()).filter((a) => a.newest !== undefined);
+    await Promise.allSettled(all.map(indexOnce));
+    if (!alive()) return;
     const found = memoryDays().sort((a, b) => b.day - a.day);
+    hubBody.append(el('p', { role: 'status', textContent: found.length ? '' : 'No photos from today’s date in earlier years.' }));
+    const years = new Map(); // day -> { grid, add }
+    for (const { day } of found) {
+      if (years.has(day)) continue;
+      const ago = new Date().getFullYear() - new Date(day).getFullYear();
+      years.set(day, looseGrid());
+      hubBody.append(el('h3', { textContent: `${ago} year${ago === 1 ? '' : 's'} ago` }), years.get(day).grid);
+    }
     await Promise.all(found.map(async ({ account, day }) => {
-      const years = new Date().getFullYear() - new Date(day).getFullYear();
-      const { grid, add } = looseGrid();
-      body.append(el('h3', { textContent: `${years} year${years === 1 ? '' : 's'} ago` }), grid);
       try {
         const items = [];
         await walk(account.tokens, { from: day + 864e5 + ZONE, until: day - ZONE }, (batch) => items.push(...batch.filter((i) => i.day === day)));
-        add(account, items);
+        if (alive()) years.get(day).add(account, items);
       } catch (error) {
-        grid.textContent = `Could not load (${pmWhy(error)})`;
+        hubBody.append(el('p', { textContent: `${account.email}: could not load (${pmWhy(error)})` }));
       }
     }));
+  }
+
+  async function showCopies(alive) {
+    const state = el('p', { role: 'status', textContent: 'Looks through every photo in all accounts for copies. It only shows them: open one to delete it in its own account.' });
+    const start = el('button', { type: 'button', textContent: 'Look for duplicates' });
+    hubBody.append(state, start);
+    start.onclick = async () => {
+      start.remove();
+      const entries = [];
+      const all = await everyAccount();
+      const done = await Promise.allSettled(all.map((account) => walk(account.tokens, {}, (items) => {
+        entries.push(...items.map((item) => ({ account, item })));
+        if (alive()) state.textContent = `Looking… ${entries.length} photos read`;
+      })));
+      if (!alive()) return;
+      const missed = done.flatMap((r, i) => (r.reason ? [`${all[i].email}: not fully read (${pmWhy(r.reason)})`] : []));
+      const { exact, possible } = findCopies(entries);
+      state.textContent = [`${entries.length} photos read`, `${exact.length} set${exact.length === 1 ? '' : 's'} of copies`, `${possible.length} possible`, ...connected.failed, ...missed].join(' · ');
+      for (const [title, groups] of [['Copies', exact], ['Possible copies: same moment and size, check before deleting', possible]]) {
+        if (!groups.length) continue;
+        const box = el('div');
+        const more = el('button', { type: 'button', textContent: 'Show more' });
+        const left = [...groups];
+        more.onclick = () => {
+          box.append(...left.splice(0, 40).map((group) => {
+            const row = el('div', { className: 'pm-copies' });
+            row.append(...group.map(({ account, item }) => {
+              const one = el('figure');
+              const link = tile(account, item);
+              link.style.width = `${item.ratio * 140}px`;
+              one.append(link, el('figcaption', { textContent: `${shortName(account.email)} · ${dayLabel(item.day)}` }));
+              return one;
+            }));
+            return row;
+          }));
+          more.hidden = !left.length;
+        };
+        hubBody.append(el('h3', { textContent: title }), box, more);
+        more.onclick();
+      }
+    };
+  }
+
+  // Videos and Screenshots use Google's own search words.
+  const tabs = {
+    all: ['All photos', showAll],
+    favourites: ['Favourites', (alive) => showCollection(alive, (a, next) => favouritesPage(a.tokens, next), 'No favourites found.')],
+    videos: ['Videos', (alive) => showCollection(alive, (a, next) => searchPage(a.tokens, 'videos', next), 'No videos found.')],
+    screenshots: ['Screenshots', (alive) => showCollection(alive, (a, next) => searchPage(a.tokens, 'screenshots', next), 'No screenshots found.')],
+    today: ['On this day', showToday],
+    copies: ['Duplicates', showCopies],
   };
+  for (const [name, [title]] of Object.entries(tabs)) hubTabs.append(el('button', { type: 'button', name, textContent: title, onclick: () => showHub(name) }));
+
+  function clearHub() {
+    hubRun++;
+    for (const block of hubBlocks) observer.unobserve(block.el);
+    hubBlocks = [];
+    hubBody.replaceChildren();
+    hubTools.replaceChildren();
+    hub.scrollTop = 0;
+  }
+  async function showHub(name) {
+    clearHub();
+    const run = hubRun;
+    for (const button of hubTabs.children) button.ariaCurrent = String(button.name === name);
+    if (!hub.open) hub.showModal();
+    drawPicker();
+    try {
+      await tabs[name][1](() => run === hubRun);
+    } catch (error) {
+      if (run === hubRun) hubBody.append(el('p', { textContent: `Could not load (${pmWhy(error)}). Reload the page to retry.` }));
+    }
+  }
+  openHub.onclick = () => showHub('all');
+  hubClose.onclick = () => hub.close();
+  hub.addEventListener('close', () => { clearHub(); drawPicker(); });
 
   // ---- Slider across all accounts. Replaces Google's, which only knows the current one. ----
   const scrub = shield(el('div', { id: 'pm-scrub', role: 'slider', tabIndex: 0, ariaLabel: 'Timeline date', ariaOrientation: 'vertical', hidden: true }));
@@ -448,16 +674,23 @@ function pmWhy(error) {
   const bar = el('header');
   const caption = el('span');
   const edit = el('button', { type: 'button', textContent: 'Edit, share or delete' });
+  const keep = el('button', { type: 'button', textContent: 'Download' });
   const newTab = el('a', { textContent: 'Open in new tab', target: '_blank', rel: 'noreferrer' });
   const close = el('button', { type: 'button', textContent: '✕', ariaLabel: 'Close' });
   const stage = el('div', { className: 'pm-stage' });
   const before = el('button', { type: 'button', className: 'pm-step', textContent: '‹', ariaLabel: 'Newer photo' });
   const after = el('button', { type: 'button', className: 'pm-step', textContent: '›', ariaLabel: 'Older photo' });
-  bar.append(caption, edit, newTab, close);
+  bar.append(caption, keep, edit, newTab, close);
+  keep.onclick = async () => { caption.textContent = await download([showing]); };
   viewer.append(bar, before, stage, after);
   let showing;
   let stepping = false;
   let frameTimer;
+
+  const fullSize = ({ account, item }) => {
+    const scale = devicePixelRatio || 1;
+    return `${item.thumb}=w${Math.round(innerWidth * scale)}-h${Math.round(innerHeight * scale)}-no?authuser=${account.n}`;
+  };
 
   function view(photo) {
     showing = photo;
@@ -469,30 +702,37 @@ function pmWhy(error) {
       media.append(...['m37', 'm22', 'm18', 'dv'].map((size) => el('source', { src: url(size) })));
       media.lastChild.onerror = () => { stage.textContent = 'This video could not be played here. Use “Open in new tab”.'; };
     } else {
-      const scale = devicePixelRatio || 1;
-      media = el('img', { alt: `Photo from ${account.email}`, src: url(`w${Math.round(innerWidth * scale)}-h${Math.round(innerHeight * scale)}-no`) });
+      media = el('img', { alt: `Photo from ${account.email}`, src: fullSize(photo), title: 'Click to zoom' });
+      media.onclick = () => {
+        stage.classList.toggle('pm-zoom');
+        if (stage.classList.contains('pm-zoom')) media.src = url('w4096-h4096-no');
+      };
       media.onerror = () => { stage.textContent = 'This photo could not be loaded here. Use “Open in new tab”.'; };
     }
+    stage.classList.remove('pm-zoom');
     stage.replaceChildren(media);
+    for (const dir of [1, -1]) neighbour(photo, dir).then((p) => { if (p && !p.item.video) new Image().src = fullSize(p); }).catch(() => {}); // ready for the next step
     caption.textContent = `${new Date(item.taken + item.offset).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} · ${account.email.replace(/@gmail\.com$/, '')}`;
     newTab.href = photoUrl(photo);
     if (!viewer.open) viewer.showModal();
   }
 
-  const blockOrder = () => [...list.children].flatMap((part) => [...part.children]).map((e) => blocks.get(e)).filter(Boolean);
+  const blockOrder = (block) => [...block.el.closest('.pm-section')?.querySelectorAll('.pm-month') ?? []].map((e) => e.pmBlock);
   const monthItems = (block) => (block.items ??= fetchMonth(block)).catch((error) => { block.items = null; throw error; });
 
-  async function neighbour({ account, item, block, link }, dir) {
+  async function neighbour({ item, block, link }, dir) {
     if (!block) {
-      const links = [...(link.closest('.pm-section')?.querySelectorAll('.pm-days a') ?? [])];
+      const links = [...(link.closest('.pm-section')?.querySelectorAll('a') ?? [])].filter((a) => opened.has(a));
       return opened.get(links[links.indexOf(link) + dir]);
     }
     const items = await monthItems(block);
     const next = items[items.findIndex((i) => i.key === item.key) + dir];
-    if (next) return { account, item: next, block };
-    const order = blockOrder();
+    if (next) return { account: next.account, item: next, block };
+    const order = blockOrder(block);
     const other = order[order.indexOf(block) + dir];
-    return other && { account: other.account, item: (await monthItems(other)).at(dir > 0 ? 0 : -1), block: other };
+    if (!other) return undefined;
+    const first = (await monthItems(other)).at(dir > 0 ? 0 : -1);
+    return { account: first.account, item: first, block: other };
   }
 
   async function step(dir) {
@@ -550,6 +790,13 @@ function pmWhy(error) {
     if (e.target.closest('video')) return;
     if (e.key === 'ArrowLeft') step(-1);
     if (e.key === 'ArrowRight') step(1);
+  });
+  let touchX = null;
+  stage.addEventListener('touchstart', (e) => { touchX = e.touches.length === 1 && !stage.classList.contains('pm-zoom') ? e.touches[0].clientX : null; }, { passive: true });
+  stage.addEventListener('touchend', (e) => {
+    const moved = touchX === null ? 0 : e.changedTouches[0].clientX - touchX;
+    touchX = null;
+    if (Math.abs(moved) > 60) step(moved < 0 ? 1 : -1);
   });
   viewer.addEventListener('close', () => {
     if (viewer.classList.contains('pm-editing')) endEdit();
@@ -951,19 +1198,22 @@ function pmWhy(error) {
 
   const firstPage = await listPage(current).catch((error) => {
     say(`Could not read this account (${pmWhy(error)}). Reload the page to retry.`);
+    failBegin(error);
     throw error;
   });
-  const { ready, failed } = await peers;
+  connected = await peers;
+  const { ready, failed } = connected;
   problems.push(...failed);
   mine = { ...self, newest: firstPage.items[0]?.taken };
   older = olderThan(mine.newest ?? Infinity, ready.filter((a) => a.newest !== undefined));
+  begin();
   for (const account of older) {
     account.el = el('div');
     account.el.append(el('h2', { textContent: `From ${account.email}` }));
     list.append(account.el);
   }
   say(older.length ? 'Reading dates from your accounts…' : 'No selected account has older photos than this one.');
-  await Promise.all([mine, ...older].map((account) => index(account).catch((error) => {
+  await Promise.all([mine, ...older].map((account) => indexOnce(account).catch((error) => {
     problems.push(`${account.email}: dates incomplete (${pmWhy(error)}), reload to retry`);
   })));
   say(older.length ? 'End of all selected accounts.' : 'No selected account has older photos than this one.');

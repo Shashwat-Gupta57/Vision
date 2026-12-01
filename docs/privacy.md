@@ -27,6 +27,7 @@ It does not store the photos themselves. Unticking an account and saving deletes
 | Permission | Why |
 |---|---|
 | `storage` | Save the settings and cache listed above |
+| `downloads` | Save the photos you select, only when you press **Download** |
 | `https://photos.google.com/*` | Read your accounts and add to the Google Photos page |
 
 ## What it can change

@@ -18,6 +18,8 @@ A Chrome extension that joins several accounts into one library, inside the norm
 |---|---|
 | **One timeline** | Scroll past the end of one account and the next, older one continues, with dates and a justified grid like Google's. |
 | **One date slider** | Jump to any month in any account. |
+| **Vision window** | Every account mixed by date, with favourites, videos, screenshots and likely duplicates. |
+| **Select and download** | Pick photos from any of your accounts and download them. |
 | **On this day** | Photos from today's date in earlier years, across your timeline's accounts. |
 | **Combined search** | Matches from your other accounts appear below Google's results. |
 | **Merged people** | Same-named people become one entry, with a badge showing which accounts they're missing from. Unnamed faces are listed too. |
@@ -41,7 +43,7 @@ You need desktop Chrome 123 or newer. See the [install guide](docs/install.md) f
 ## Good to know
 
 - Vision's own requests only read your library. Editing, sharing and deleting happen in Google's own page, signed in as the account that owns the photo.
-- The timeline assumes your accounts cover **different dates**. Accounts follow one another and are not mixed by date.
+- The timeline under Google's own photos assumes your accounts cover **different dates**. For overlapping dates, use the Vision window.
 - People are matched by name only.
 - It has no server and no tracking. See [privacy](docs/privacy.md).
 
