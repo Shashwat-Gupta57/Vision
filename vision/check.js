@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
 import './lib.js';
 
-const { readTokens, readData, toPage, toPeople, listPeople, mergePeople, readSizes, quotaMeaning, gb, scanAccounts, olderThan, accountRows, walk, monthStart, groupDays, byMonth, justify, searchText } = globalThis.PM;
+const { readTokens, readData, toPage, toPeople, listPeople, mergePeople, readSizes, quotaMeaning, gb, scanAccounts, olderThan, accountRows, walk, ZONE, dayOf, withRecovery, explain, replaceFrom, refreshPlan, onThisDay, monthStart, groupDays, byMonth, justify, searchText } = globalThis.PM;
 
 const html = String.raw`window.WIZ_global_data = {"oPEP7c":"a@example.com","FdrFJe":"-123","cfb2h":"build_1","eptZe":"\/u\/1\/_\/PhotosUi\/","SNlM0e":"tok=:1"};`;
 assert.deepEqual(readTokens(html), { email: 'a@example.com', sid: '-123', bl: 'build_1', path: '/u/1/_/PhotosUi/', at: 'tok=:1' });
-assert.throws(() => readTokens('<html>signed out</html>'), /not found/);
+assert.throws(() => readTokens('<html></html>'), /signed out/);
+assert.throws(() => readTokens(html.replace('cfb2h', 'moved')), /tokens not found: bl/);
 
 const wrap = (payload) => `)]}'\n\n123\n${JSON.stringify([['wrb.fr', 'lcxiM', payload]])}\n`;
 const page = (body) => toPage(readData(body));
-const item = ['KEY', ['https://thumb', 10, 20], 1700000000000];
-assert.deepEqual(page(wrap(JSON.stringify([[item], 'NEXT', '42']))), { items: [{ key: 'KEY', thumb: 'https://thumb', taken: 1700000000000, ratio: 0.5, video: 0 }], next: 'NEXT', last: 42 });
+const IST = 5.5 * 36e5;
+const item = ['KEY', ['https://thumb', 10, 20], 1700000000000, 'dedup', IST];
+assert.deepEqual(page(wrap(JSON.stringify([[item], 'NEXT', '42']))), { items: [{ key: 'KEY', thumb: 'https://thumb', taken: 1700000000000, offset: IST, day: new Date(2023, 10, 15).getTime(), ratio: 0.5, video: 0 }], next: 'NEXT', last: 42 });
 assert.deepEqual(page(wrap(JSON.stringify([null, null]))), { items: [], next: null, last: null });
 assert.throws(() => page(wrap(null)), /rejected/);
 assert.throws(() => page('nothing'), /no wrb\.fr/);
@@ -27,9 +29,9 @@ assert.deepEqual(accountRows([{ email: 'a', n: 0 }], [{ email: 'a', n: 0 }, { em
 
 const at = (y, m, d) => new Date(y, m, d).getTime();
 const pages = [
-  { items: [{ key: 'a', taken: at(2025, 2, 5), ratio: 1 }, { key: 'b', taken: at(2025, 2, 1), ratio: 2 }], next: 'p2', last: at(2025, 2, 1) },
+  { items: [{ key: 'a', taken: at(2025, 2, 5), day: at(2025, 2, 5), ratio: 1 }, { key: 'b', taken: at(2025, 2, 1), day: at(2025, 2, 1), ratio: 2 }], next: 'p2', last: at(2025, 2, 1) },
   { items: [], next: 'p3', last: at(2025, 1, 20) }, // an empty page in the middle must not stop the walk
-  { items: [{ key: 'b', taken: at(2025, 2, 1) }, { key: 'c', taken: at(2025, 0, 9), ratio: 1 }], next: null, last: at(2025, 0, 9) },
+  { items: [{ key: 'b', taken: at(2025, 2, 1) }, { key: 'c', taken: at(2025, 0, 9), day: at(2025, 0, 9), ratio: 1 }], next: null, last: at(2025, 0, 9) },
 ];
 let calls = [];
 const list = async (_, pageId, from) => { calls.push([pageId, from]); return pages[calls.length - 1]; };
@@ -104,7 +106,7 @@ assert.equal(searchText('/u/2/person/AF1QipXXXXXXXXXXXXXXXXXX'), '');
 
 // Albums and videos.
 const { toAlbums, albumPath, mergeAlbums, listAlbums } = globalThis.PM;
-assert.equal(toPage([[['v', ['t'], 1, { 76647426: [9000] }]]]).items[0].video, 9000);
+assert.equal(toPage([[['v', ['t'], 1, 0, 0, { 76647426: [9000] }]]]).items[0].video, 9000);
 assert.deepEqual(toAlbums([[['A1', ['https://c'], 5, { 72930366: [1, ' Goa ', [], 55, true, 'KEY'] }], ['A2', null]], '']), {
   albums: [{ id: 'A1', thumb: 'https://c', title: 'Goa', count: 55, authKey: 'KEY' }, { id: 'A2', thumb: '', title: '', count: null, authKey: null }], next: null,
 });
@@ -115,5 +117,46 @@ assert.deepEqual(mergeAlbums([
   { account: two, albums: [{ id: '3', title: 'goa' }, { id: '4', title: '' }] },
 ]).map((a) => a.parts.map((p) => p.album.id)), [['1', '3'], ['2'], ['4']]);
 assert.equal((await listAlbums({}, async () => ({ albums: [{ id: 'x' }], next: 'same' }))).length, 1);
+
+// Days follow the camera's time zone, and a missing or absurd offset falls back to this computer's.
+const utc = Date.UTC(2025, 5, 1, 20);
+assert.equal(dayOf(utc, IST), at(2025, 5, 2));
+assert.equal(dayOf(utc, -7 * 36e5), at(2025, 5, 1));
+assert.equal(toPage([[['k', ['t'], utc, 'd', 999 * 36e5]]]).items[0].day, new Date(utc).setHours(0, 0, 0, 0));
+assert.equal(toPage([[['k', ['t'], utc]]]).items[0].day, new Date(utc).setHours(0, 0, 0, 0));
+
+// A moved format is reported, not shown as an empty library.
+assert.throws(() => toPage([[[1, 2, 3]]]), /unexpected photo format/);
+assert.throws(() => toAlbums([[[7]]]), /unexpected album format/);
+assert.throws(() => toPeople([null, [[1, [[null]]]]]), /unexpected face format/);
+for (const [message, changed] of [['unexpected photo format', true], ['empty payload (request rejected)', true], ['HTTP 429', false], ['HTTP 403', false], ['HTTP 503', false], ['Failed to fetch', false], ['signed out', false], ['Extension context invalidated.', false], ["Cannot read properties of undefined", true]]) {
+  assert.equal(explain(new Error(message)).changed, changed, message);
+}
+
+// Recovery: one renewal shared by parallel requests, only for refusals, never into another account.
+let renewals = 0;
+const tokens = { n: 2, email: 'me', at: 'old' };
+const renew = async (n) => { renewals++; return { n, email: 'me', at: 'new' }; };
+const sendOnce = async () => { if (tokens.at === 'old') throw new Error('HTTP 400'); return tokens.at; };
+assert.deepEqual(await Promise.all([withRecovery(tokens, sendOnce, renew), withRecovery(tokens, sendOnce, renew)]), ['new', 'new']);
+assert.equal(renewals, 1);
+await assert.rejects(withRecovery(tokens, async () => { throw new Error('HTTP 400'); }, renew), /HTTP 400/); // just renewed: no loop
+assert.equal(renewals, 1);
+await assert.rejects(withRecovery({ n: 0, email: 'me' }, async () => { throw new Error('HTTP 429'); }, renew), /429/);
+await assert.rejects(withRecovery({ n: 0, email: 'me' }, async () => { throw new Error('HTTP 403'); }, async () => ({ email: 'someone else' })), /order of accounts/);
+assert.equal(renewals, 1);
+
+// Refresh plan: nothing, only recent months, or everything.
+const now = at(2025, 5, 20);
+const cache = { at: now - 1000, fullAt: now - 1000, newest: at(2025, 5, 10) };
+assert.deepEqual(refreshPlan(undefined, 5, now), { read: 'all' });
+assert.deepEqual(refreshPlan(cache, cache.newest, now), { read: 'none' });
+assert.deepEqual(refreshPlan(cache, at(2025, 5, 19), now), { read: 'recent', start: at(2025, 4, 1) });
+assert.deepEqual(refreshPlan(cache, at(2025, 3, 3), now), { read: 'recent', start: at(2025, 2, 1) }); // newest photos were deleted
+assert.deepEqual(refreshPlan({ ...cache, at: now - 2 * 864e5 }, cache.newest, now).read, 'recent');
+assert.deepEqual(refreshPlan({ ...cache, fullAt: now - 8 * 864e5 }, cache.newest, now), { read: 'all' });
+assert.deepEqual([...replaceFrom(new Map([[30, [1]], [20, [2]], [10, [3]]]), 20, new Map([[40, [9]], [20, [8]]]))], [[40, [9]], [20, [8]], [10, [3]]]);
+assert.deepEqual(onThisDay(new Map([[at(2025, 5, 20), []], [at(2023, 5, 20), []], [at(2024, 5, 20), []], [at(2024, 5, 21), []]]), now), [at(2024, 5, 20), at(2023, 5, 20)]);
+assert.ok(ZONE >= 14 * 36e5);
 
 console.log('all checks passed');

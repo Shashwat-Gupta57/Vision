@@ -1,5 +1,22 @@
 # Changelog
 
+## 4.2.0 (2026-12-01)
+
+Added
+
+- **On this day:** photos from today's date in earlier years, from the accounts in your timeline.
+- **Storage by account:** click the combined total to see each account.
+- Day headings in search, people and album results.
+- A notice when Google's answers stop making sense, with a link to report it.
+
+Improved
+
+- A new photo no longer makes Vision read the whole account again. It reads recent months, and the whole account once a week.
+- People and albums show at once from a cache and are checked again in the background. Their names and titles are now stored on your computer (see [privacy](docs/privacy.md)).
+- Tabs left open for long renew their session by themselves.
+- Photos are placed on the day they were taken where they were taken, not in your computer's time zone.
+- Clearer error messages.
+
 ## 4.1.2 (2026-12-01)
 
 - Added `vision.crx` and an experimental Android guide. The extension's code is unchanged.

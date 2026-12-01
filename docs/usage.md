@@ -8,6 +8,10 @@ Open the account with your **newest** photos and scroll. When its photos end, th
 
 Accounts follow one another and are never mixed by date. An account whose newest photo is newer than the current account's is left out of the timeline, so start from the newest account.
 
+## On this day
+
+When the accounts in your timeline have photos from today's date in earlier years, a small button appears at the bottom of the timeline. Click it to see them by year, or ✕ to hide it for today.
+
 ## Date slider
 
 Vision replaces Google's slider on the timeline with one that covers every account in it. Drag it or click anywhere on it. With the slider focused, ↑ and ↓ move by month.
@@ -16,7 +20,7 @@ Inside the current account, positions are estimates. In the other accounts they 
 
 ## Search
 
-Search as usual. Matches from your other accounts appear below Google's results, grouped by account. A button at the bottom of the page jumps to them.
+Search as usual. Matches from your other accounts appear below Google's results, grouped by account and then by day, newest first. A button at the bottom of the page jumps to them.
 
 If you search for a person's exact name, Vision uses that person's face group in your other accounts. Ask Photos is not supported.
 
@@ -34,7 +38,7 @@ On **Albums**, your other accounts' albums appear below Google's. Same-named alb
 
 ## Storage
 
-The sidebar shows the combined total first, then the current account. If an account can't be read, Vision says how many accounts are included.
+The sidebar shows the combined total first, then the current account. Click the total to see each account. If an account can't be read, Vision says how many accounts are included.
 
 ## Opening photos
 

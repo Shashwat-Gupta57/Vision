@@ -1,7 +1,26 @@
 // Adds the other accounts to Google Photos: timeline, date slider, search, faces, albums and storage.
 // It only reads; editing happens in Google's own page for the account that owns the photo.
+const pmNode = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+
+// Shown once per page when Google's answer makes no sense, instead of failing silently.
+function pmNotify() {
+  if (document.querySelector('#pm-notice')) return;
+  const notice = pmNode('div', { id: 'pm-notice', role: 'alert' });
+  const text = pmNode('p', { textContent: `Vision ${chrome.runtime.getManifest().version} couldn't understand Google's answer. Reload the page. If it keeps happening, Google may have changed its site.` });
+  const link = pmNode('a', { href: 'https://github.com/Shashwat-Gupta57/Vision/issues', target: '_blank', rel: 'noreferrer', textContent: 'Report it' });
+  const close = pmNode('button', { type: 'button', textContent: 'Dismiss', onclick: () => { notice.hidden = true; } });
+  notice.append(text, link, close);
+  document.body.append(notice);
+}
+
+function pmWhy(error) {
+  const { text, changed } = globalThis.PM.explain(error);
+  if (changed) { console.error('[Vision]', error); pmNotify(); }
+  return text;
+}
+
 (async () => {
-  const { ORIGIN, getTokens, listPage, searchPage, personPage, listPeople, nameKey, mergePeople, mergeAlbums, albumPage, listAlbums, getQuota, readSizes, quotaMeaning, gb, walk, monthStart, dayStart, groupDays, byMonth, justify, searchText, scanAccounts, olderThan } = globalThis.PM;
+  const { ORIGIN, getTokens, listPage, searchPage, personPage, listPeople, nameKey, mergePeople, mergeAlbums, albumPage, listAlbums, getQuota, readSizes, quotaMeaning, gb, walk, ZONE, replaceFrom, refreshPlan, onThisDay, monthStart, groupDays, byMonth, justify, searchText, scanAccounts, olderThan } = globalThis.PM;
   const { accounts = [], sameTab: savedSameTab = false } = await chrome.storage.local.get(['accounts', 'sameTab']);
   let sameTab = savedSameTab;
   chrome.storage.onChanged.addListener((changes) => { if (changes.sameTab) sameTab = changes.sameTab.newValue; });
@@ -11,7 +30,7 @@
   const current = await getTokens(here);
   if (!accounts.some((a) => a.email === current.email)) return;
 
-  const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+  const el = pmNode;
   // Keep Google's own click and keyboard handlers away from our elements.
   const shield = (node) => {
     for (const type of ['click', 'mousedown', 'pointerdown', 'keydown']) node.addEventListener(type, (e) => e.stopPropagation());
@@ -28,6 +47,8 @@
   pill.onclick = () => [results, faces, albums].find((part) => !part.hidden)?.scrollIntoView({ behavior: 'smooth' });
 
   const problems = [];
+  let mine; // the current account, once read
+  let older = []; // accounts that continue below it
   const say = (text) => { status.textContent = [text, ...problems].filter(Boolean).join(' · '); };
   const dayLabel = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const label = (ms) => new Date(ms).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
@@ -43,10 +64,9 @@
       e.preventDefault();
       view(opened.get(link));
     });
-    link.style.setProperty('--r', item.ratio);
     link.append(el('img', {
       loading: 'lazy',
-      alt: `${item.video ? 'Video' : 'Photo'} from ${account.email}, ${new Date(item.taken).toLocaleDateString()}`,
+      alt: `${item.video ? 'Video' : 'Photo'} from ${account.email}, ${new Date(item.day).toLocaleDateString()}`,
       src: `${item.thumb}=w${Math.ceil(item.ratio * 400)}-h400-k-no?authuser=${account.n}`,
     }));
     if (item.video) {
@@ -97,8 +117,8 @@
     const below = (part) => !part.hidden && part.count && part.getBoundingClientRect().top > innerHeight;
     pill.hidden = !(results.hidden ? below(faces) || below(albums) : results.matches);
     placeStorage();
-    if (!pill.isConnected) document.body.append(pill, scrub, info, viewer);
-    if (section) scroller = findScroller();
+    if (!pill.isConnected) document.body.append(pill, scrub, info, today, memories, viewer);
+    if (section && !memories.open && !viewer.open) scroller = findScroller(); // our own windows are not Google's scroll area
     if (section && scroller) {
       if (getComputedStyle(scroller).position === 'static') scroller.style.position = 'relative';
       if (section.parentElement !== scroller) scroller.append(section);
@@ -107,42 +127,99 @@
       section.style.top = `${bottom}px`;
     }
     drawScrub(onTimeline);
+    drawToday(onTimeline);
   }
 
   // ---- Timeline: one block per month, sized from its photo shapes, filled only while near the screen. ----
   const blocks = new Map(); // element -> block
 
-  function size(block) {
-    const { height, heads, boxes } = justify(block.days, list.clientWidth || 1000);
-    block.grid.style.height = `${height}px`;
-    if (block.grid.children.length !== heads.length + boxes.length) return; // not filled
+  function layDays(grid, days, width) {
+    const { height, heads, boxes } = justify(days, width);
+    grid.style.height = `${height}px`;
+    if (grid.children.length !== heads.length + boxes.length) return; // not filled
     [...heads, ...boxes].forEach(({ x, y, w, h }, i) => {
-      Object.assign(block.grid.children[i].style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: h ? `${h}px` : '' });
+      Object.assign(grid.children[i].style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: h ? `${h}px` : '' });
     });
   }
+
+  // Puts day headings and photos into a grid, newest day first, and returns the days for layDays.
+  function fillDays(grid, items, makeTile) {
+    const found = new Map();
+    groupDays(found, items);
+    const days = new Map([...found].sort(([a], [b]) => b - a));
+    grid.replaceChildren(
+      ...[...days.keys()].map((day) => el('h4', { textContent: dayLabel(day) })),
+      ...[...days.keys()].flatMap((day) => items.filter((i) => i.day === day)).map(makeTile),
+    );
+    return days;
+  }
+
+  // Grids outside the timeline (search, people, albums, memories) lay themselves out when their width changes.
+  const loose = new WeakMap(); // grid -> { days, width }
+  const widths = new ResizeObserver((entries) => {
+    for (const { target, contentRect } of entries) {
+      const state = loose.get(target);
+      if (!contentRect.width || state.width === contentRect.width) continue;
+      state.width = contentRect.width;
+      layDays(target, state.days, state.width);
+    }
+  });
+  function looseGrid() {
+    const grid = el('div', { className: 'pm-days' });
+    const links = new Map(); // photo key -> link, kept when more photos load
+    const items = [];
+    loose.set(grid, { days: new Map(), width: 0 });
+    widths.observe(grid);
+    const add = (account, more) => {
+      items.push(...more.filter((i) => !links.has(i.key) && links.set(i.key, tile(account, i))));
+      const state = loose.get(grid);
+      state.days = fillDays(grid, items, (i) => links.get(i.key));
+      state.width = grid.clientWidth;
+      layDays(grid, state.days, state.width || 1000);
+    };
+    return { grid, add };
+  }
+
+  const size = (block) => layDays(block.grid, block.days, list.clientWidth || 1000);
   new ResizeObserver(() => blocks.forEach(size)).observe(list);
 
-  function showMonths(account) {
+  // complete: account.days is final, so months that vanished go and loaded months that differ are read again.
+  function showMonths(account, complete) {
     if (!account.el) return; // the current account: Google draws it
     account.blocks ??= new Map();
-    for (const [start, days] of byMonth(account.days)) {
+    const months = byMonth(account.days);
+    for (const [start, days] of months) {
       let block = account.blocks.get(start);
       if (!block) {
         block = { account, start, el: el('div'), grid: el('div', { className: 'pm-days' }) };
         block.el.append(el('h3', { textContent: label(start) }), block.grid);
         account.blocks.set(start, block);
         blocks.set(block.el, block);
-        account.el.append(block.el);
+        account.el.insertBefore(block.el, [...account.el.children].find((e) => blocks.get(e)?.start < start) ?? null);
         observer.observe(block.el);
       }
-      if (!block.items) { block.days = days; size(block); }
+      const differs = JSON.stringify([...block.days ?? []]) !== JSON.stringify([...days]);
+      if (block.items && !(complete && differs)) continue;
+      const reload = block.items && block.near;
+      block.items = null;
+      block.days = days;
+      size(block);
+      if (reload) fill(block);
+    }
+    if (!complete) return;
+    for (const [start, block] of account.blocks) {
+      if (months.has(start)) continue;
+      observer.unobserve(block.el);
+      block.el.remove();
+      blocks.delete(block.el);
+      account.blocks.delete(start);
     }
   }
 
   async function fetchMonth({ account, start }) {
     const items = [];
-    await walk(account.tokens, { from: monthStart(start, 1) - 1, until: start }, (batch) => {
-      items.push(...batch.filter((i) => monthStart(i.taken) === start));
+    await walk(account.tokens, { from: monthStart(start, 1) - 1 + ZONE, until: start - ZONE }, (batch) => {
+      items.push(...batch.filter((i) => monthStart(i.day) === start));
     });
     if (!items.length) throw new Error('no photos returned');
     return items;
@@ -153,18 +230,11 @@
       block.items ??= fetchMonth(block);
       const items = await block.items;
       if (!block.near) return;
-      const days = new Map();
-      groupDays(days, items);
-      block.days = byMonth(days).get(block.start);
-      const sorted = [...block.days.keys()].flatMap((day) => items.filter((i) => dayStart(i.taken) === day));
-      block.grid.replaceChildren(
-        ...[...block.days.keys()].map((day) => el('h4', { textContent: dayLabel(day) })),
-        ...sorted.map((item) => tile(block.account, item, block)),
-      );
+      block.days = fillDays(block.grid, items, (item) => tile(block.account, item, block));
       size(block);
     } catch (error) {
       block.items = null; // scrolling back retries
-      block.grid.textContent = `Could not load ${label(block.start)} (${error.message}). Scroll away and back to retry.`;
+      block.grid.textContent = `Could not load ${label(block.start)} (${pmWhy(error)}). Scroll away and back to retry.`;
     }
   }
 
@@ -178,30 +248,98 @@
     }
   }, { rootMargin: '800px', scrollMargin: '800px' });
 
-  // Photo shapes per day for a whole account, cached for a day or until its newest photo changes.
+  // A full or failed cache must never stop the page from working.
+  const save = (values) => chrome.storage.local.set(values).catch((error) => console.warn('[Vision] cache not saved', error));
+
+  // Photo shapes per day for a whole account. The cache shows at once; only recent months are read again,
+  // and the whole account once a week to catch old photos added or deleted.
   async function index(account) {
-    const key = `shapes:${account.email}`;
+    const key = `days2:${account.email}`;
     const cached = (await chrome.storage.local.get(key))[key];
-    if (cached?.newest === account.newest && Date.now() - cached.at < 864e5) {
+    const plan = refreshPlan(cached, account.newest, Date.now());
+    if (cached) {
       account.days = new Map(cached.days);
-      showMonths(account);
-      return;
+      showMonths(account, plan.read === 'none');
+      if (plan.read === 'none') return;
     }
-    account.days = new Map();
-    await walk(account.tokens, {}, (items) => {
-      groupDays(account.days, items);
+    const fresh = new Map();
+    await walk(account.tokens, plan.read === 'recent' ? { until: plan.start - ZONE } : {}, (items) => {
+      groupDays(fresh, plan.read === 'recent' ? items.filter((i) => i.day >= plan.start) : items);
+      if (cached) return;
+      account.days = fresh;
       showMonths(account);
     });
-    await chrome.storage.local.remove([`days:${account.email}`, `months:${account.email}`]); // caches of older versions
-    await chrome.storage.local.set({ [key]: { at: Date.now(), newest: account.newest, days: [...account.days] } });
+    account.days = plan.read === 'recent' ? replaceFrom(account.days, plan.start, fresh) : fresh;
+    showMonths(account, true);
+    const now = Date.now();
+    await chrome.storage.local.remove(['days', 'months', 'shapes'].map((old) => `${old}:${account.email}`)); // caches of older versions
+    await save({ [key]: { at: now, fullAt: plan.read === 'recent' ? cached.fullAt : now, newest: account.newest, days: [...account.days] } });
   }
+
+  // People or albums of an account: shown from cache at once and checked again in the background.
+  async function cachedList(kind, account, read, onChange) {
+    const key = `${kind}:${account.email}`;
+    const cached = (await chrome.storage.local.get(key))[key];
+    const age = Date.now() - (cached?.at ?? 0);
+    const refresh = async () => {
+      const list = await read();
+      await save({ [key]: { at: Date.now(), list } });
+      return list;
+    };
+    if (age > 7 * 864e5) return refresh();
+    if (age > 6e5) {
+      refresh().then((list) => { if (JSON.stringify(list) !== JSON.stringify(cached.list)) onChange(); })
+        .catch((error) => console.warn('[Vision]', kind, account.email, pmWhy(error)));
+    }
+    return cached.list;
+  }
+
+  // ---- On this day: photos from today's date in earlier years, from every account. ----
+  const today = shield(el('div', { id: 'pm-today', hidden: true }));
+  const todayOpen = el('button', { type: 'button' });
+  const todayHide = el('button', { type: 'button', textContent: '✕', ariaLabel: 'Hide for today' });
+  today.append(todayOpen, todayHide);
+  const memories = shield(el('dialog', { id: 'pm-memories', ariaLabel: 'On this day' }));
+  const dateKey = () => new Date().toDateString();
+  let hiddenOn = (await chrome.storage.local.get('todayHidden')).todayHidden;
+  todayHide.onclick = () => { hiddenOn = dateKey(); today.hidden = true; save({ todayHidden: hiddenOn }); };
+
+  const memoryDays = () => [mine, ...older].filter((a) => a?.days).flatMap((account) => onThisDay(account.days, Date.now()).map((day) => ({ account, day })));
+
+  function drawToday(onTimeline) {
+    const found = onTimeline && hiddenOn !== dateKey() ? memoryDays() : [];
+    const count = found.reduce((sum, { account, day }) => sum + account.days.get(day).length, 0);
+    today.hidden = !count;
+    if (count) todayOpen.textContent = `On this day · ${count} photo${count === 1 ? '' : 's'}`;
+  }
+
+  todayOpen.onclick = async () => {
+    const close = el('button', { type: 'button', textContent: '✕', ariaLabel: 'Close', onclick: () => memories.close() });
+    const header = el('header');
+    header.append(el('h2', { textContent: `On this day, ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}` }), close);
+    const body = el('div', { className: 'pm-section' });
+    memories.replaceChildren(header, body);
+    memories.showModal();
+    const found = memoryDays().sort((a, b) => b.day - a.day);
+    await Promise.all(found.map(async ({ account, day }) => {
+      const years = new Date().getFullYear() - new Date(day).getFullYear();
+      const { grid, add } = looseGrid();
+      body.append(el('h3', { textContent: `${years} year${years === 1 ? '' : 's'} ago` }), grid);
+      try {
+        const items = [];
+        await walk(account.tokens, { from: day + 864e5 + ZONE, until: day - ZONE }, (batch) => items.push(...batch.filter((i) => i.day === day)));
+        add(account, items);
+      } catch (error) {
+        grid.textContent = `Could not load (${pmWhy(error)})`;
+      }
+    }));
+  };
 
   // ---- Slider across all accounts. Replaces Google's, which only knows the current one. ----
   const scrub = shield(el('div', { id: 'pm-scrub', role: 'slider', tabIndex: 0, ariaLabel: 'Timeline date', ariaOrientation: 'vertical', hidden: true }));
   const marks = el('div');
   const bubble = el('output');
   scrub.append(marks, bubble);
-  let mine;
   let stops = [];
   let hover = null;
   let google;
@@ -336,7 +474,7 @@
       media.onerror = () => { stage.textContent = 'This photo could not be loaded here. Use “Open in new tab”.'; };
     }
     stage.replaceChildren(media);
-    caption.textContent = `${new Date(item.taken).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} · ${account.email.replace(/@gmail\.com$/, '')}`;
+    caption.textContent = `${new Date(item.taken + item.offset).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} · ${account.email.replace(/@gmail\.com$/, '')}`;
     newTab.href = photoUrl(photo);
     if (!viewer.open) viewer.showModal();
   }
@@ -346,7 +484,7 @@
 
   async function neighbour({ account, item, block, link }, dir) {
     if (!block) {
-      const links = [...(link.closest('.pm-section')?.querySelectorAll('.pm-grid a') ?? [])];
+      const links = [...(link.closest('.pm-section')?.querySelectorAll('.pm-days a') ?? [])];
       return opened.get(links[links.indexOf(link) + dir]);
     }
     const items = await monthItems(block);
@@ -364,7 +502,7 @@
       const photo = await neighbour(showing, dir);
       if (photo && viewer.open) view(photo);
     } catch (error) {
-      caption.textContent = `Could not load the next photo (${error.message})`;
+      caption.textContent = `Could not load the next photo (${pmWhy(error)})`;
     }
     stepping = false;
   }
@@ -423,11 +561,17 @@
   let albumsOpen = false;
   let albumLists;
 
+  let albumsTimer;
+  const albumsChanged = () => {
+    clearTimeout(albumsTimer);
+    albumsTimer = setTimeout(() => { albumLists = null; if (albums.listing) showAlbums(); }, 500);
+  };
+
   async function loadAlbums() {
     connected = await peers;
     const all = everyone();
-    const settled = await Promise.allSettled(all.map((account) => listAlbums(account.tokens)));
-    const missed = settled.flatMap((r, i) => (r.reason ? [`${all[i].email}: albums not read (${r.reason.message})`] : []));
+    const settled = await Promise.allSettled(all.map((account) => cachedList('albums', account, () => listAlbums(account.tokens), albumsChanged)));
+    const missed = settled.flatMap((r, i) => (r.reason ? [`${all[i].email}: albums not read (${pmWhy(r.reason)})`] : []));
     if (missed.length) albumLists = null; // retried next time
     return {
       lists: settled.flatMap((r, i) => (r.value ? [{ account: all[i], albums: r.value }] : [])),
@@ -439,9 +583,11 @@
   async function showAlbums() {
     const run = ++albumsRun;
     const state = el('p', { role: 'status', textContent: 'Reading albums from your other accounts…' });
-    albums.replaceChildren(state);
+    if (!albums.listing) albums.replaceChildren(state);
+    albums.listing = true;
     const { lists, missed } = await (albumLists ??= loadAlbums());
-    if (run !== albumsRun) return;
+    if (run !== albumsRun || !albums.listing) return;
+    albums.replaceChildren(state);
     // Google already shows albums that exist only in this account.
     const merged = mergeAlbums(lists).filter((a) => a.parts.some((p) => p.account !== self));
     state.textContent = [merged.length ? '' : 'No albums in your other accounts', ...missed].filter(Boolean).join(' · ');
@@ -464,6 +610,7 @@
 
   function showAlbum(entry) {
     const back = el('button', { type: 'button', textContent: '← All albums', onclick: showAlbums });
+    albums.listing = false;
     const state = el('p', { role: 'status' });
     albums.replaceChildren(back, el('h2', { textContent: entry.title || 'Untitled' }), state);
     const jobs = uniqueParts(entry).map(({ account, album }) => ({ account, load: (next) => albumPage(account.tokens, album, next) }));
@@ -479,6 +626,18 @@
   const self = { email: current.email, n: here, tokens: current };
   let connected;
 
+  let facesTimer;
+  const facesChanged = () => {
+    clearTimeout(facesTimer);
+    facesTimer = setTimeout(() => { faceLists.clear(); if (faces.listing) showFaces(); }, 500);
+  };
+  // Searching only needs names, so without a cache it skips the long list of unnamed faces.
+  async function readPeople(account, namedOnly) {
+    const key = `people:${account.email}`;
+    if (namedOnly && !(await chrome.storage.local.get(key))[key]) return listPeople(account.tokens, true);
+    return cachedList('people', account, () => listPeople(account.tokens), facesChanged);
+  }
+
   const faceLists = new Map(); // namedOnly -> promise
   // { lists: [{ account, people }], missed: [text] } for every account that could be read.
   function loadPeople(namedOnly) {
@@ -486,8 +645,8 @@
       const loading = (async () => {
         connected = await peers;
         const all = everyone();
-        const settled = await Promise.allSettled(all.map((account) => listPeople(account.tokens, namedOnly)));
-        const missed = settled.flatMap((r, i) => (r.reason ? [`${all[i].email}: faces not read (${r.reason.message})`] : []));
+        const settled = await Promise.allSettled(all.map((account) => readPeople(account, namedOnly)));
+        const missed = settled.flatMap((r, i) => (r.reason ? [`${all[i].email}: faces not read (${pmWhy(r.reason)})`] : []));
         if (missed.length) faceLists.delete(namedOnly); // retried next time
         return {
           lists: settled.flatMap((r, i) => (r.value ? [{ account: all[i], people: r.value }] : [])),
@@ -509,10 +668,20 @@
   const info = shield(el('div', { id: 'pm-info', popover: 'auto' }));
   const WIDTH = 230; // matches #pm-info in content.css
 
+  function anchorInfo(anchor) {
+    const box = anchor.getBoundingClientRect();
+    const above = box.bottom > innerHeight * 0.65;
+    info.style.left = `${Math.max(8, Math.min(innerWidth - WIDTH - 8, box.left + box.width / 2 - WIDTH / 2))}px`;
+    info.style.top = above ? 'auto' : `${box.bottom + 8}px`;
+    info.style.bottom = above ? `${innerHeight - box.top + 8}px` : 'auto';
+    info.style.transformOrigin = above ? 'bottom' : 'top';
+  }
+
   function infoBadge(name, rows) {
     const badge = el('button', { type: 'button', className: 'pm-badge', textContent: 'i', ariaLabel: `${name} is not in every account` });
     badge.popoverTargetElement = info;
     badge.addEventListener('click', () => {
+      anchorInfo(badge);
       const missing = rows.filter((r) => !r.has).length;
       info.replaceChildren(
         el('strong', { textContent: name }),
@@ -523,12 +692,6 @@
           return row;
         }),
       );
-      const box = badge.getBoundingClientRect();
-      const above = box.bottom > innerHeight * 0.65;
-      info.style.left = `${Math.max(8, Math.min(innerWidth - WIDTH - 8, box.left + box.width / 2 - WIDTH / 2))}px`;
-      info.style.top = above ? 'auto' : `${box.bottom + 8}px`;
-      info.style.bottom = above ? `${innerHeight - box.top + 8}px` : 'auto';
-      info.style.transformOrigin = above ? 'bottom' : 'top';
     });
     return badge;
   }
@@ -550,6 +713,7 @@
   // Photos of one person (or one unnamed face) from each account that has them.
   function showPerson(person, rows, note = '') {
     const back = el('button', { type: 'button', textContent: '← All faces', onclick: showFaces });
+    faces.listing = false;
     const state = el('p', { role: 'status', textContent: note });
     const title = el('h2', { textContent: person.name || 'Unnamed face' });
     if (rows) title.append(infoBadge(person.name, rows));
@@ -563,9 +727,11 @@
   async function showFaces() {
     const run = ++facesRun;
     const state = el('p', { role: 'status', textContent: 'Reading faces from all accounts…' });
-    faces.replaceChildren(state);
+    if (!faces.listing) faces.replaceChildren(state);
+    faces.listing = true;
     const { lists, missed } = await loadPeople(false);
-    if (run !== facesRun) return;
+    if (run !== facesRun || !faces.listing) return;
+    faces.replaceChildren(state);
     const merged = [...mergePeople(lists).values()].sort((a, b) => a.name.localeCompare(b.name));
     state.textContent = missed.join(' · ');
     const named = el('div', { className: 'pm-faces' });
@@ -650,9 +816,25 @@
     const used = good.reduce((sum, r) => sum + r.quota[0], 0);
     const limit = good.reduce((sum, r) => sum + limitOf(...r.quota), 0);
     const count = good.length === accounts.length ? `all ${accounts.length} accounts` : `only ${good.length} of ${accounts.length} accounts could be read`;
+    const total = el('button', { type: 'button', textContent: `${gb(used)} of ${gb(limit)} used ›`, ariaLabel: `${gb(used)} of ${gb(limit)} used, show each account` });
+    total.onclick = (event) => {
+      event.preventDefault(); // the sidebar item around it may be a link
+      event.stopPropagation();
+      info.replaceChildren(el('strong', { textContent: 'Storage by account' }), el('p', { textContent: `${gb(used)} of ${gb(limit)}` }), ...accounts.map(({ email }) => {
+        const part = good.find((r) => r.account.email === email);
+        const row = el('div');
+        row.append(
+          el('span', { textContent: email.replace(/@gmail\.com$/, ''), title: email }),
+          el('b', { textContent: part ? `${gb(part.quota[0])} / ${gb(limitOf(...part.quota))}` : 'not read' }),
+        );
+        return row;
+      }));
+      anchorInfo(total);
+      info.showPopover();
+    };
     storage.replaceChildren(
       el('progress', { max: limit, value: used, ariaLabel: 'Combined storage used' }),
-      el('div', { textContent: `${gb(used)} of ${gb(limit)} used` }),
+      total,
       el('small', { textContent: count }),
       el('small', { textContent: 'This account' }),
       el('progress', { max: shown.limit, value: shown.used, ariaLabel: 'Storage used by this account' }),
@@ -672,7 +854,7 @@
     await Promise.all(jobs.map(async (job) => {
       const { account, load } = job;
       const group = el('div', { hidden: true });
-      const grid = el('div', { className: 'pm-grid' });
+      const { grid, add } = looseGrid();
       const more = el('button', { type: 'button', textContent: 'Show more' });
       group.append(el('h2', { textContent: `From ${account.email}` }), grid, more);
       host.append(group);
@@ -684,10 +866,11 @@
           const page = await load(next);
           if (!alive()) return;
           next = page.next;
-          grid.append(...page.items.map((item) => tile(account, item)));
+          group.hidden = false; // so the grid has a width
+          add(account, page.items);
           matches += page.items.length;
         } catch (error) {
-          errors.set(job, `${account.email}: could not load (${error.message})`);
+          errors.set(job, `${account.email}: could not load (${pmWhy(error)})`);
         }
         group.hidden = !grid.childElementCount && !next;
         more.hidden = !next;
@@ -761,19 +944,19 @@
   const others = accounts.filter((a) => a.email !== current.email);
   const peers = Promise.allSettled(others.map(connect)).then((all) => ({
     ready: all.filter((r) => r.value).map((r) => r.value),
-    failed: all.flatMap((r, i) => (r.reason ? [`${others[i].email} skipped: ${r.reason.message}`] : [])),
+    failed: all.flatMap((r, i) => (r.reason ? [`${others[i].email} skipped: ${pmWhy(r.reason)}`] : [])),
   }));
   setInterval(place, 500);
   place();
 
   const firstPage = await listPage(current).catch((error) => {
-    say(`Could not read this account (${error.message}). Reload the page to retry.`);
+    say(`Could not read this account (${pmWhy(error)}). Reload the page to retry.`);
     throw error;
   });
   const { ready, failed } = await peers;
   problems.push(...failed);
   mine = { ...self, newest: firstPage.items[0]?.taken };
-  const older = olderThan(mine.newest ?? Infinity, ready.filter((a) => a.newest !== undefined));
+  older = olderThan(mine.newest ?? Infinity, ready.filter((a) => a.newest !== undefined));
   for (const account of older) {
     account.el = el('div');
     account.el.append(el('h2', { textContent: `From ${account.email}` }));
@@ -781,7 +964,7 @@
   }
   say(older.length ? 'Reading dates from your accounts…' : 'No selected account has older photos than this one.');
   await Promise.all([mine, ...older].map((account) => index(account).catch((error) => {
-    problems.push(`${account.email}: dates incomplete (${error.message}), reload to retry`);
+    problems.push(`${account.email}: dates incomplete (${pmWhy(error)}), reload to retry`);
   })));
   say(older.length ? 'End of all selected accounts.' : 'No selected account has older photos than this one.');
-})().catch((error) => console.error('[Vision]', error));
+})().catch((error) => console.error('[Vision]', pmWhy(error)));

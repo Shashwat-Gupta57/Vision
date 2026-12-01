@@ -62,6 +62,9 @@
     if (picked.size === 1) { $('#status').textContent = 'Tick at least 2 accounts. Nothing saved.'; return; }
     saved = rows.filter((a) => picked.has(a.email)).map(({ email, n }) => ({ email, n }));
     await chrome.storage.local.set({ accounts: saved });
+    // forget what was cached about accounts that are no longer merged
+    const dropped = rows.filter((a) => !picked.has(a.email));
+    await chrome.storage.local.remove(dropped.flatMap((a) => ['days2', 'shapes', 'people', 'albums'].map((kind) => `${kind}:${a.email}`)));
     $('#status').textContent = saved.length ? 'Saved. Reload your Google Photos tab.' : 'Saved. Merging is off.';
   };
 

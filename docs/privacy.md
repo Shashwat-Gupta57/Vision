@@ -17,9 +17,10 @@ In Chrome's local extension storage on your computer, and nowhere else:
 
 - the email addresses of signed-in accounts it found, and which ones you ticked
 - for each merged account, the days that have photos and the shape (width to height) of each photo
-- your viewer setting
+- for each merged account, the names of people and titles of albums, with the IDs, access keys and cover picture addresses needed to show them
+- your viewer setting, and whether you hid "On this day" today
 
-It does not store photos, names of people, or album titles. Removing the extension deletes this data.
+It does not store the photos themselves. Unticking an account and saving deletes what was cached about it. Removing the extension deletes everything.
 
 ## Permissions
 

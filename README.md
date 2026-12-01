@@ -18,10 +18,11 @@ A Chrome extension that joins several accounts into one library, inside the norm
 |---|---|
 | **One timeline** | Scroll past the end of one account and the next, older one continues, with dates and a justified grid like Google's. |
 | **One date slider** | Jump to any month in any account. |
+| **On this day** | Photos from today's date in earlier years, across your timeline's accounts. |
 | **Combined search** | Matches from your other accounts appear below Google's results. |
 | **Merged people** | Same-named people become one entry, with a badge showing which accounts they're missing from. Unnamed faces are listed too. |
 | **Merged albums** | Albums from your other accounts appear below Google's. Same-named albums become one. |
-| **Combined storage** | Total used across your accounts, next to the current account's own figure. |
+| **Combined storage** | Total used across your accounts. Click it to see each one. |
 | **Same-tab viewer** | Optional: step through photos across accounts without leaving the page. |
 
 ## Install
