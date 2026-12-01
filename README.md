@@ -55,3 +55,7 @@ There is no build step and there are no dependencies. See [development](docs/dev
 ## Credits
 
 Request formats were learned from [Google Photos Toolkit](https://github.com/xob0t/Google-Photos-Toolkit) and [google-photos-web-cli](https://github.com/andrewfurman/google-photos-web-cli).
+
+## License
+
+Copyright (C) 2026 Shashwat Gupta. Licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).

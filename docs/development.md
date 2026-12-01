@@ -52,6 +52,6 @@ These are undocumented. When Google changes a format, start with the parsers in 
 3. Build the zip from the commit, then publish it. The asset must be named `vision.zip`, because the download links depend on it:
 
 ```bash
-git archive --format=zip -o vision.zip HEAD vision ':(exclude)vision/check.js' ':(exclude)vision/package.json'
+git archive --format=zip -o vision.zip HEAD LICENSE vision ':(exclude)vision/check.js' ':(exclude)vision/package.json'
 gh release create vX.Y.Z vision.zip --title "Vision X.Y.Z" --notes-file notes.md
 ```

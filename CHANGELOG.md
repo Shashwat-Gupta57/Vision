@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Licensed under AGPL-3.0.
+
 ## 4.1.1 (2026-12-01)
 
 First public release.
