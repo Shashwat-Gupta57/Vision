@@ -18,7 +18,8 @@ function makeLibrary(n, newest, oldest) {
 
 // Account 0 is the newest; 1 and 2 continue; account 2 also overlaps account 1 by 30 days.
 const library = [makeLibrary(0, 5, 60), makeLibrary(1, 70, 300), makeLibrary(2, 270, 1200)];
-library[2][4] = ['copy', ...library[0][2].slice(1)]; // an exact copy
+const twin = library[0].find((i) => i[1][1] && !i[6][76647426]);
+library[2][4] = ['copy', twin[1], library[2][4][2], twin[3], twin[4], 0, {}]; // an exact copy, with its own date
 const copy = library[1][7];
 library[2].push(['moment', [copy[1][0], copy[1][1], copy[1][2]], copy[2], 'other', copy[4], 0, copy[6]]); // same moment and size
 library[2].sort((a, b) => b[2] - a[2]);
