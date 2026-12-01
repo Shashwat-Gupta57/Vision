@@ -54,8 +54,15 @@ These are undocumented. When Google changes a format, start with the parsers in 
 ```bash
 git archive --format=zip -o vision.zip HEAD LICENSE vision ':(exclude)vision/check.js' ':(exclude)vision/package.json'
 unzip -q vision.zip -d build && cp build/LICENSE build/vision/
-chrome --pack-extension="$PWD/build/vision" --pack-extension-key=/path/to/vision.pem   # writes build/vision.crx
+chrome --pack-extension="$PWD/build/vision" --pack-extension-key="$PWD/vision.pem"   # writes build/vision.crx
 gh release create vX.Y.Z vision.zip build/vision.crx --title "Vision X.Y.Z" --notes-file notes.md
 ```
 
-The `.crx` must always be signed with the same key, or it installs as a different extension. Never commit the key.
+### Signing key
+
+`vision.pem` is the private key that signs `vision.crx`. The maintainer keeps it in the project root. Git ignores `*.pem`, so it is not in the repository.
+
+- Always sign with the same key, or the `.crx` installs as a different extension.
+- Never commit, upload or share it. Anyone who has it can sign packages as Vision.
+- Keep a backup somewhere private. `git clean -x` deletes ignored files, including this one.
+- If you fork Vision, leave out `--pack-extension-key` the first time and Chrome creates a key for you.
