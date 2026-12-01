@@ -1,12 +1,18 @@
-.pm-section { position: absolute; left: 0; right: 0; padding: 16px 80px 16px 16px; box-sizing: border-box; }
+.pm-section { position: absolute; left: 0; right: 0; padding: 16px 56px 16px 16px; box-sizing: border-box; }
 .pm-section[hidden], .pm-section [hidden], #pm-scrub[hidden], #pm-pill[hidden] { display: none; }
 .pm-section h2 { font-size: 16px; font-weight: 500; margin: 24px 0 8px; }
 .pm-section h3 { font-size: 18px; font-weight: 500; line-height: 20px; margin: 0; padding: 16px 0 8px; }
 .pm-section h4 { font-size: 14px; font-weight: 500; height: 36px; line-height: 36px; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.pm-section .pm-days { display: flex; flex-wrap: wrap; column-gap: 4px; align-content: start; }
-.pm-section .pm-photos { display: grid; grid-template-columns: repeat(auto-fill, var(--pm-side)); gap: 4px; padding-bottom: 4px; }
-.pm-section .pm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px; align-content: start; }
+.pm-section .pm-days { position: relative; }
+.pm-section .pm-days > * { position: absolute; box-sizing: border-box; }
+.pm-section .pm-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+.pm-section .pm-grid::after { content: ''; flex: 1000000 1 0; }
+.pm-section .pm-grid > a { flex: var(--r) 1 calc(var(--r) * 200px); aspect-ratio: var(--r); }
+.pm-section :is(.pm-days, .pm-grid) > a { position: relative; overflow: hidden; background: #8883; }
+.pm-section .pm-days > a { position: absolute; }
 .pm-section img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #8883; }
+.pm-section :is(.pm-days, .pm-grid) img { height: 100%; aspect-ratio: auto; }
+.pm-time { position: absolute; top: 8px; right: 10px; color: #fff; font: 500 12px system-ui, sans-serif; text-shadow: 0 0 4px #000c; pointer-events: none; }
 .pm-section button { margin-top: 12px; padding: 8px 16px; font: inherit; cursor: pointer; }
 .pm-google-scrub, .pm-google-scrub * { visibility: hidden !important; pointer-events: none !important; }
 #pm-scrub { position: fixed; width: 48px; z-index: 10; cursor: pointer; touch-action: none; user-select: none; font: 500 12px/18px system-ui, sans-serif; }

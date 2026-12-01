@@ -22,8 +22,17 @@
     return JSON.parse(payload);
   }
 
+  // Width / height, limited so panoramas and tall screenshots stay usable in a row.
+  const shape = (w, h) => Math.round(Math.min(2.5, Math.max(0.5, w / h || 1)) * 100) / 100;
+
+  // video: length in ms, or 0 for a photo.
+  const toItem = (i) => {
+    const video = Object(i.at(-1))[76647426];
+    return { key: i[0], thumb: i[1]?.[0], taken: i[2], ratio: shape(i[1]?.[1], i[1]?.[2]), video: video ? Number(video[0]) || 1 : 0 };
+  };
+
   const toPage = (data) => ({
-    items: (data[0] ?? []).map((i) => ({ key: i[0], thumb: i[1]?.[0], taken: i[2], video: Boolean(Object(i.at(-1))[76647426]) })),
+    items: (data[0] ?? []).map(toItem),
     next: data[1] || null,
     last: Number(data[2]) || null,
   });
@@ -175,38 +184,84 @@
 
   const dayStart = (ms) => new Date(ms).setHours(0, 0, 0, 0);
 
-  // Adds items to a Map of day start -> photo count.
-  function countDays(days, items) {
-    for (const { taken } of items) {
+  // Adds items to a Map of day start -> photo shapes (width / height), in order.
+  function groupDays(days, items) {
+    for (const { taken, ratio } of items) {
       const day = dayStart(taken);
-      days.set(day, (days.get(day) ?? 0) + 1);
+      if (!days.has(day)) days.set(day, []);
+      days.get(day).push(ratio);
     }
   }
 
-  // Map of day start -> count, grouped into a Map of month start -> Map of its days, newest first.
+  // Map of day start -> shapes, grouped into a Map of month start -> Map of its days, newest first.
   function byMonth(days) {
     const months = new Map();
-    for (const [day, count] of [...days].sort(([a], [b]) => b - a)) {
+    for (const [day, shapes] of [...days].sort(([a], [b]) => b - a)) {
       const start = monthStart(day);
       if (!months.has(start)) months.set(start, new Map());
-      months.get(start).set(day, count);
+      months.get(start).set(day, shapes);
     }
     return months;
   }
 
-  // Height of one month's days packed left to right, as CSS flex-wrap lays them out.
-  function packedHeight(counts, columns, side, gap, heading) {
-    let height = 0;
-    let used = Infinity;
-    let line = 0;
-    for (const count of counts) {
-      const width = Math.min(count, columns);
-      const rows = Math.ceil(count / columns);
-      if (used + width > columns) { height += line; used = 0; line = 0; }
-      used += width;
-      line = Math.max(line, heading + rows * (side + gap));
+  // Justified layout of one month, like Google's grid: rows span the width with real photo shapes, and days too
+  // small for a full row share a line. Returns the total height and the position of every heading and photo.
+  function justify(days, width, { row = 200, gap = 4, heading = 36, dayGap = 16, minDay = 140, stretch = 1.4 } = {}) {
+    const heads = [];
+    const boxes = [];
+    let y = 0;
+    const sum = (shapes) => shapes.reduce((a, b) => a + b, 0);
+    const span = (shapes, height) => sum(shapes) * height + gap * (shapes.length - 1);
+    const dayWidth = (shapes, height) => Math.max(minDay, span(shapes, height));
+    const place = (shapes, height, left, top) => {
+      for (const ratio of shapes) {
+        boxes.push({ x: left, y: top, w: ratio * height, h: height });
+        left += ratio * height + gap;
+      }
+    };
+
+    let line = []; // small days waiting to share a line
+    const lineWidth = (list, height) => list.reduce((a, [, shapes]) => a + dayWidth(shapes, height), dayGap * (list.length - 1));
+    const flush = () => {
+      if (!line.length) return;
+      const free = width - lineWidth(line, row);
+      const height = Math.min(row * stretch, row + Math.max(0, free) / sum(line.flatMap(([, shapes]) => shapes)));
+      let x = 0;
+      for (const [day, shapes] of line) {
+        const w = dayWidth(shapes, height);
+        heads.push({ day, x, y, w });
+        place(shapes, height, x, y + heading);
+        x += w + dayGap;
+      }
+      y += heading + height + gap;
+      line = [];
+    };
+
+    for (const [day, shapes] of days) {
+      const rows = [];
+      let current = [];
+      for (const ratio of shapes) {
+        current.push(ratio);
+        if (span(current, row) < width) continue;
+        rows.push([current, (width - gap * (current.length - 1)) / sum(current)]);
+        current = [];
+      }
+      if (!rows.length) {
+        if (line.length && lineWidth([...line, [day, current]], row) > width) flush();
+        line.push([day, current]);
+        continue;
+      }
+      flush();
+      if (current.length) rows.push([current, Math.min(row * stretch, (width - gap * (current.length - 1)) / sum(current))]);
+      heads.push({ day, x: 0, y, w: width });
+      y += heading;
+      for (const [part, height] of rows) {
+        place(part, height, 0, y);
+        y += height + gap;
+      }
     }
-    return height + line;
+    flush();
+    return { height: Math.ceil(y), heads, boxes };
   }
 
   // Text of a Google Photos search or person URL: null if not a search page, '' if it can't be turned into words.
@@ -243,5 +298,5 @@
     ...saved.filter((s) => !found.some((f) => f.email === s.email)).map((s) => ({ ...s, missing: found.length > 0 })),
   ];
 
-  globalThis.PM = { ORIGIN, readTokens, readData, toPage, toPeople, toAlbums, albumPath, mergeAlbums, albumPage, listAlbums, getTokens, listPage, searchPage, personPage, listPeople, nameKey, mergePeople, getQuota, readSizes, quotaMeaning, gb, walk, monthStart, dayStart, countDays, byMonth, packedHeight, searchText, scanAccounts, olderThan, accountRows };
+  globalThis.PM = { ORIGIN, readTokens, readData, toPage, toPeople, toAlbums, albumPath, mergeAlbums, albumPage, listAlbums, getTokens, listPage, searchPage, personPage, listPeople, nameKey, mergePeople, getQuota, readSizes, quotaMeaning, gb, walk, monthStart, dayStart, groupDays, byMonth, justify, searchText, scanAccounts, olderThan, accountRows };
 })();

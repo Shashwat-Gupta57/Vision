@@ -65,7 +65,7 @@
     $('#status').textContent = saved.length ? 'Saved. Reload your Google Photos tab.' : 'Saved. Merging is off.';
   };
 
-  const { sameTab = true } = await chrome.storage.local.get('sameTab');
+  const { sameTab = false } = await chrome.storage.local.get('sameTab');
   $('#sameTab').checked = sameTab;
   $('#sameTab').onchange = (event) => chrome.storage.local.set({ sameTab: event.target.checked });
 

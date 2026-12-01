@@ -6,12 +6,12 @@ A Chrome extension that shows several Google Photos accounts as one library, ins
 
 ## Features
 
-- **One timeline:** scroll past the end of one account and the next, older account continues, under month and day headings.
+- **One timeline:** scroll past the end of one account and the next, older account continues, under month and day headings, in a justified grid like Google's.
 - **One date slider:** jump to any month in any account.
 - **Combined search:** matches from your other accounts appear below Google's results.
 - **Merged faces:** people with the same name in several accounts become one entry. A small info badge shows which accounts someone is missing from. Unnamed faces are listed for each account.
 - **Merged albums:** albums from your other accounts appear below Google's, and same-named albums become one.
-- **One viewer:** step through photos across accounts in the same tab. **Edit, share or delete** opens Google's own page for the account that owns the photo. You can switch this off in settings to open photos in a new tab.
+- **Optional same-tab viewer:** off by default, so photos open in Google Photos in a new tab. Turn it on in settings to step through photos across accounts. **Edit, share or delete** then opens Google's own page for the account that owns the photo.
 - **Combined storage:** total used across all accounts, above the current account's own figure.
 
 Vision itself only reads. Editing, sharing and deleting happen in Google's own page, signed in as the account that owns the photo. Name faces and manage albums in the account that owns them.
@@ -47,7 +47,7 @@ The first load reads the dates of all your photos, so the slider takes a moment 
 ## Privacy and risk
 
 - Vision sends requests only to Google, using the accounts you are already signed in to. It has no server and no tracking.
-- It stores your chosen account emails and photo counts per day in Chrome's local extension storage.
+- It stores your chosen account emails and the date and shape of each photo in Chrome's local extension storage.
 - Vision is unofficial and is not affiliated with Google. It uses the Google Photos website's undocumented requests, so a Google change can break it, and using it may go against Google's terms. Use it at your own risk.
 
 ## Development

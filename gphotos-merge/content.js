@@ -1,8 +1,8 @@
 // Adds the other accounts to Google Photos: timeline, date slider, search, faces, albums and storage.
 // It only reads; editing happens in Google's own page for the account that owns the photo.
 (async () => {
-  const { ORIGIN, getTokens, listPage, searchPage, personPage, listPeople, nameKey, mergePeople, mergeAlbums, albumPage, listAlbums, getQuota, readSizes, quotaMeaning, gb, walk, monthStart, dayStart, countDays, byMonth, packedHeight, searchText, scanAccounts, olderThan } = globalThis.PM;
-  const { accounts = [], sameTab: savedSameTab = true } = await chrome.storage.local.get(['accounts', 'sameTab']);
+  const { ORIGIN, getTokens, listPage, searchPage, personPage, listPeople, nameKey, mergePeople, mergeAlbums, albumPage, listAlbums, getQuota, readSizes, quotaMeaning, gb, walk, monthStart, dayStart, groupDays, byMonth, justify, searchText, scanAccounts, olderThan } = globalThis.PM;
+  const { accounts = [], sameTab: savedSameTab = false } = await chrome.storage.local.get(['accounts', 'sameTab']);
   let sameTab = savedSameTab;
   chrome.storage.onChanged.addListener((changes) => { if (changes.sameTab) sameTab = changes.sameTab.newValue; });
   if (accounts.length < 2) return; // not configured: do nothing
@@ -29,8 +29,6 @@
 
   const problems = [];
   const say = (text) => { status.textContent = [text, ...problems].filter(Boolean).join(' · '); };
-  const GAP = 4;
-  const DAY_HEADING = 36; // matches h4 height in content.css
   const dayLabel = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const label = (ms) => new Date(ms).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
 
@@ -45,11 +43,17 @@
       e.preventDefault();
       view(opened.get(link));
     });
+    link.style.setProperty('--r', item.ratio);
     link.append(el('img', {
       loading: 'lazy',
-      alt: `Photo from ${account.email}, ${new Date(item.taken).toLocaleDateString()}`,
-      src: `${item.thumb}=w400-h400-k-no?authuser=${account.n}`,
+      alt: `${item.video ? 'Video' : 'Photo'} from ${account.email}, ${new Date(item.taken).toLocaleDateString()}`,
+      src: `${item.thumb}=w${Math.ceil(item.ratio * 400)}-h400-k-no?authuser=${account.n}`,
     }));
+    if (item.video) {
+      const seconds = Math.round(item.video / 1000);
+      const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+      link.append(el('span', { className: 'pm-time', textContent: item.video > 1 ? `${time} ▶` : '▶' }));
+    }
     return link;
   }
 
@@ -105,23 +109,16 @@
     drawScrub(onTimeline);
   }
 
-  // ---- Timeline: one block per month, sized from its photo counts per day, filled only while near the screen. ----
+  // ---- Timeline: one block per month, sized from its photo shapes, filled only while near the screen. ----
   const blocks = new Map(); // element -> block
 
-  function tiles() {
-    const width = list.clientWidth;
-    const columns = Math.max(1, Math.floor((width + GAP) / (180 + GAP)));
-    return { columns, side: Math.max(0, Math.floor((width - GAP * (columns - 1)) / columns)) };
-  }
-
   function size(block) {
-    const { columns, side } = tiles();
-    list.style.setProperty('--pm-side', `${side}px`);
-    block.grid.style.height = `${packedHeight(block.days.values(), columns, side, GAP, DAY_HEADING)}px`;
-    for (const day of block.grid.children) {
-      const across = Math.min(day.lastChild.childElementCount, columns);
-      day.style.width = `${across * (side + GAP) - GAP}px`;
-    }
+    const { height, heads, boxes } = justify(block.days, list.clientWidth || 1000);
+    block.grid.style.height = `${height}px`;
+    if (block.grid.children.length !== heads.length + boxes.length) return; // not filled
+    [...heads, ...boxes].forEach(({ x, y, w, h }, i) => {
+      Object.assign(block.grid.children[i].style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: h ? `${h}px` : '' });
+    });
   }
   new ResizeObserver(() => blocks.forEach(size)).observe(list);
 
@@ -156,16 +153,14 @@
       block.items ??= fetchMonth(block);
       const items = await block.items;
       if (!block.near) return;
-      block.days = new Map();
-      countDays(block.days, items);
-      block.days = byMonth(block.days).get(block.start);
-      block.grid.replaceChildren(...[...block.days.keys()].map((day) => {
-        const group = el('div');
-        const photos = el('div', { className: 'pm-photos' });
-        photos.append(...items.filter((i) => dayStart(i.taken) === day).map((item) => tile(block.account, item, block)));
-        group.append(el('h4', { textContent: dayLabel(day) }), photos);
-        return group;
-      }));
+      const days = new Map();
+      groupDays(days, items);
+      block.days = byMonth(days).get(block.start);
+      const sorted = [...block.days.keys()].flatMap((day) => items.filter((i) => dayStart(i.taken) === day));
+      block.grid.replaceChildren(
+        ...[...block.days.keys()].map((day) => el('h4', { textContent: dayLabel(day) })),
+        ...sorted.map((item) => tile(block.account, item, block)),
+      );
       size(block);
     } catch (error) {
       block.items = null; // scrolling back retries
@@ -183,9 +178,9 @@
     }
   }, { rootMargin: '800px', scrollMargin: '800px' });
 
-  // Photo counts per day for a whole account, cached for a day or until its newest photo changes.
+  // Photo shapes per day for a whole account, cached for a day or until its newest photo changes.
   async function index(account) {
-    const key = `days:${account.email}`;
+    const key = `shapes:${account.email}`;
     const cached = (await chrome.storage.local.get(key))[key];
     if (cached?.newest === account.newest && Date.now() - cached.at < 864e5) {
       account.days = new Map(cached.days);
@@ -194,9 +189,10 @@
     }
     account.days = new Map();
     await walk(account.tokens, {}, (items) => {
-      countDays(account.days, items);
+      groupDays(account.days, items);
       showMonths(account);
     });
+    await chrome.storage.local.remove([`days:${account.email}`, `months:${account.email}`]); // caches of older versions
     await chrome.storage.local.set({ [key]: { at: Date.now(), newest: account.newest, days: [...account.days] } });
   }
 
@@ -245,7 +241,7 @@
 
     // shortcut: positions inside Google's own grid are estimated from photo counts; read its real layout if that proves too rough.
     const gridHeight = timeline.offsetTop;
-    const sum = (counts) => [...counts].reduce((a, b) => a + b, 0);
+    const sum = (days) => [...days].reduce((a, shapes) => a + shapes.length, 0);
     const total = sum(mine.days.values());
     let before = 0;
     stops = [...byMonth(mine.days)].map(([start, days]) => {
@@ -624,7 +620,8 @@
     const text = [...document.querySelectorAll('div, span, a')].findLast((e) => e.textContent.length < 60
       && readSizes(e.textContent) && e.checkVisibility() && !e.closest('.pm-section, #pm-storage'));
     if (!text) return;
-    // Google's bar is the thin, wide element just above the text, not always its direct sibling.
+    // Google's bar is the thin, wide element just above the text. Its container clips, so ours can't go beside it:
+    // we redraw this account's bar ourselves and hide Google's.
     const { top } = text.getBoundingClientRect();
     let root = text;
     while (root.parentElement && root.parentElement.textContent.length < 120) root = root.parentElement;
@@ -632,11 +629,11 @@
       const r = e.getBoundingClientRect();
       return r.width >= 100 && r.height >= 1 && r.height <= 12 && r.bottom <= top + 2 && top - r.bottom <= 32;
     });
-    (thin ?? text).before(storage);
-    showStorage(readSizes(text.textContent));
+    text.before(storage);
+    showStorage(readSizes(text.textContent), thin);
   }
 
-  async function showStorage(shown) {
+  async function showStorage(shown, googleBar) {
     quotas ??= (async () => {
       connected = await peers;
       return Promise.allSettled(everyone().map(async (account) => ({ account, quota: await getQuota(account.tokens) })));
@@ -657,8 +654,10 @@
       el('progress', { max: limit, value: used, ariaLabel: 'Combined storage used' }),
       el('div', { textContent: `${gb(used)} of ${gb(limit)} used` }),
       el('small', { textContent: count }),
-      el('small', { textContent: 'This account:' }),
+      el('small', { textContent: 'This account' }),
+      el('progress', { max: shown.limit, value: shown.used, ariaLabel: 'Storage used by this account' }),
     );
+    if (googleBar) googleBar.style.display = 'none';
   }
 
   // ---- Search ----

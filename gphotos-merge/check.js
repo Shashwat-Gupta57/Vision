@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import './lib.js';
 
-const { readTokens, readData, toPage, toPeople, listPeople, mergePeople, readSizes, quotaMeaning, gb, scanAccounts, olderThan, accountRows, walk, monthStart, countDays, byMonth, packedHeight, searchText } = globalThis.PM;
+const { readTokens, readData, toPage, toPeople, listPeople, mergePeople, readSizes, quotaMeaning, gb, scanAccounts, olderThan, accountRows, walk, monthStart, groupDays, byMonth, justify, searchText } = globalThis.PM;
 
 const html = String.raw`window.WIZ_global_data = {"oPEP7c":"a@example.com","FdrFJe":"-123","cfb2h":"build_1","eptZe":"\/u\/1\/_\/PhotosUi\/","SNlM0e":"tok=:1"};`;
 assert.deepEqual(readTokens(html), { email: 'a@example.com', sid: '-123', bl: 'build_1', path: '/u/1/_/PhotosUi/', at: 'tok=:1' });
@@ -10,7 +10,7 @@ assert.throws(() => readTokens('<html>signed out</html>'), /not found/);
 const wrap = (payload) => `)]}'\n\n123\n${JSON.stringify([['wrb.fr', 'lcxiM', payload]])}\n`;
 const page = (body) => toPage(readData(body));
 const item = ['KEY', ['https://thumb', 10, 20], 1700000000000];
-assert.deepEqual(page(wrap(JSON.stringify([[item], 'NEXT', '42']))), { items: [{ key: 'KEY', thumb: 'https://thumb', taken: 1700000000000, video: false }], next: 'NEXT', last: 42 });
+assert.deepEqual(page(wrap(JSON.stringify([[item], 'NEXT', '42']))), { items: [{ key: 'KEY', thumb: 'https://thumb', taken: 1700000000000, ratio: 0.5, video: 0 }], next: 'NEXT', last: 42 });
 assert.deepEqual(page(wrap(JSON.stringify([null, null]))), { items: [], next: null, last: null });
 assert.throws(() => page(wrap(null)), /rejected/);
 assert.throws(() => page('nothing'), /no wrb\.fr/);
@@ -27,18 +27,36 @@ assert.deepEqual(accountRows([{ email: 'a', n: 0 }], [{ email: 'a', n: 0 }, { em
 
 const at = (y, m, d) => new Date(y, m, d).getTime();
 const pages = [
-  { items: [{ key: 'a', taken: at(2025, 2, 5) }, { key: 'b', taken: at(2025, 2, 1) }], next: 'p2', last: at(2025, 2, 1) },
+  { items: [{ key: 'a', taken: at(2025, 2, 5), ratio: 1 }, { key: 'b', taken: at(2025, 2, 1), ratio: 2 }], next: 'p2', last: at(2025, 2, 1) },
   { items: [], next: 'p3', last: at(2025, 1, 20) }, // an empty page in the middle must not stop the walk
-  { items: [{ key: 'b', taken: at(2025, 2, 1) }, { key: 'c', taken: at(2025, 0, 9) }], next: null, last: at(2025, 0, 9) },
+  { items: [{ key: 'b', taken: at(2025, 2, 1) }, { key: 'c', taken: at(2025, 0, 9), ratio: 1 }], next: null, last: at(2025, 0, 9) },
 ];
 let calls = [];
 const list = async (_, pageId, from) => { calls.push([pageId, from]); return pages[calls.length - 1]; };
 const days = new Map();
-await walk({}, {}, (items) => countDays(days, items), list);
-assert.deepEqual([...days], [[at(2025, 2, 5), 1], [at(2025, 2, 1), 1], [at(2025, 0, 9), 1]]);
+await walk({}, {}, (items) => groupDays(days, items), list);
+assert.deepEqual([...days], [[at(2025, 2, 5), [1]], [at(2025, 2, 1), [2]], [at(2025, 0, 9), [1]]]);
 assert.deepEqual([...byMonth(days)].map(([m, d]) => [m, [...d.keys()]]), [[at(2025, 2, 1), [at(2025, 2, 5), at(2025, 2, 1)]], [at(2025, 0, 1), [at(2025, 0, 9)]]]);
-// 4 columns: days of 2+2 share a line, 3 starts a new one, 5 needs its own two rows.
-assert.equal(packedHeight([2, 2, 3, 5], 4, 100, 4, 36), 140 + 140 + 244);
+
+// Justified layout: small days share a line, full rows span the width, nothing overlaps or overflows.
+const small = justify([['d1', [1]], ['d2', [1.5]], ['d3', [2.5]]], 800);
+assert.equal(small.heads[0].y, small.heads[1].y);
+assert.ok(small.heads[2].y > 0 && small.boxes[0].h > 200 && small.boxes[0].h <= 280);
+const fill = justify([['d1', [1.5]], ['d2', [1.5]], ['d3', [2.5]]], 700);
+assert.ok(Math.abs(fill.boxes[1].x + fill.boxes[1].w - 700) < 0.01); // a shared line stretches to the full width
+const full = justify([['d1', [1, 2, 1.5, 1]], ['d2', [1]]], 800);
+assert.ok(Math.abs(full.boxes[2].x + full.boxes[2].w - 800) < 0.01); // first row fills the width
+assert.ok(full.heads[1].y >= full.boxes[3].y + full.boxes[3].h); // the next day starts below
+for (const width of [320, 801, 1500]) {
+  const many = new Map(Array.from({ length: 30 }, (_, d) => [d, Array.from({ length: (d * 7) % 12 + 1 }, (_, i) => [0.5, 0.75, 1, 1.33, 1.78, 2.5][(d + i) % 6])]));
+  const { boxes, heads, height } = justify(many, width);
+  assert.equal(boxes.length, [...many.values()].flat().length);
+  for (const [i, a] of boxes.entries()) {
+    assert.ok(a.x + a.w <= Math.max(width, 500) + 0.01 && a.y + a.h <= height);
+    for (const b of boxes.slice(i + 1)) assert.ok(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y + 0.01 || b.y + b.h <= a.y + 0.01);
+    for (const h of heads) assert.ok(a.x + a.w <= h.x + 0.01 || h.x + h.w <= a.x + 0.01 || a.y + a.h <= h.y + 0.01 || h.y + 36 <= a.y + 0.01);
+  }
+}
 assert.deepEqual(calls, [[null, null], ['p2', at(2025, 2, 1) - 1], ['p3', at(2025, 1, 20) - 1]]);
 calls = [];
 await walk({}, { from: 1, until: at(2025, 2, 1) }, () => {}, list);
@@ -86,7 +104,7 @@ assert.equal(searchText('/u/2/person/AF1QipXXXXXXXXXXXXXXXXXX'), '');
 
 // Albums and videos.
 const { toAlbums, albumPath, mergeAlbums, listAlbums } = globalThis.PM;
-assert.equal(toPage([[['v', ['t'], 1, { 76647426: [9000] }]]]).items[0].video, true);
+assert.equal(toPage([[['v', ['t'], 1, { 76647426: [9000] }]]]).items[0].video, 9000);
 assert.deepEqual(toAlbums([[['A1', ['https://c'], 5, { 72930366: [1, ' Goa ', [], 55, true, 'KEY'] }], ['A2', null]], '']), {
   albums: [{ id: 'A1', thumb: 'https://c', title: 'Goa', count: 55, authKey: 'KEY' }, { id: 'A2', thumb: '', title: '', count: null, authKey: null }], next: null,
 });
