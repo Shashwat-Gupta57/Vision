@@ -75,7 +75,7 @@
     if (onFaces && faces.count) pill.textContent = `${faces.count} people from all accounts ↓`;
     pill.hidden = !(results.hidden ? onFaces && faces.count && faces.getBoundingClientRect().top > innerHeight : results.matches);
     placeStorage();
-    if (!pill.isConnected) document.body.append(pill, scrub);
+    if (!pill.isConnected) document.body.append(pill, scrub, info);
     if (section) scroller = findScroller();
     if (section && scroller) {
       if (getComputedStyle(scroller).position === 'static') scroller.style.position = 'relative';
@@ -271,7 +271,7 @@
     scrub.ariaValueText = bubble.textContent;
   }
 
-  document.addEventListener('scroll', drawBubble, { capture: true, passive: true });
+  document.addEventListener('scroll', () => { drawBubble(); if (info.matches(':popover-open')) info.hidePopover(); }, { capture: true, passive: true });
   const point = (e) => {
     const box = scrub.getBoundingClientRect();
     hover = Math.min(1, Math.max(0, (e.clientY - box.top) / box.height));
@@ -319,50 +319,80 @@
     return faceLists.get(namedOnly);
   }
 
-  // "In a, b · Not in c", or '' when the person is in every account that was read.
+  // Which accounts have this person and which don't; null when every account that was read has them.
   function presence(person, lists) {
-    const has = (account) => person.faces.some((f) => f.account === account);
-    const present = lists.filter((l) => has(l.account)).map((l) => l.account.email);
-    const absent = lists.filter((l) => !has(l.account)).map((l) => l.account.email);
-    return absent.length ? `Only in ${present.join(', ')} · Not in ${absent.join(', ')}` : '';
+    const rows = lists.map(({ account }) => ({ email: account.email, has: person.faces.some((f) => f.account === account) }));
+    return rows.every((r) => r.has) ? null : rows;
+  }
+
+  // One shared popover, filled by whichever badge opens it. Clicking elsewhere or Escape closes it.
+  const info = shield(el('div', { id: 'pm-info', popover: 'auto' }));
+  const WIDTH = 230; // matches #pm-info in content.css
+
+  function infoBadge(name, rows) {
+    const badge = el('button', { type: 'button', className: 'pm-badge', textContent: 'i', ariaLabel: `${name} is not in every account` });
+    badge.popoverTargetElement = info;
+    badge.addEventListener('click', () => {
+      const missing = rows.filter((r) => !r.has).length;
+      info.replaceChildren(
+        el('strong', { textContent: name }),
+        el('p', { textContent: `No face with this name in ${missing} account${missing > 1 ? 's' : ''}` }),
+        ...rows.map(({ email, has }) => {
+          const row = el('div', { className: has ? 'pm-has' : 'pm-lacks' });
+          row.append(el('span', { textContent: email.replace(/@gmail\.com$/, ''), title: email }), el('b', { textContent: has ? '✓' : '✕', ariaLabel: has ? 'present' : 'missing', role: 'img' }));
+          return row;
+        }),
+      );
+      const box = badge.getBoundingClientRect();
+      const above = box.bottom > innerHeight * 0.65;
+      info.style.left = `${Math.max(8, Math.min(innerWidth - WIDTH - 8, box.left + box.width / 2 - WIDTH / 2))}px`;
+      info.style.top = above ? 'auto' : `${box.bottom + 8}px`;
+      info.style.bottom = above ? `${innerHeight - box.top + 8}px` : 'auto';
+      info.style.transformOrigin = above ? 'bottom' : 'top';
+    });
+    return badge;
   }
 
   const faces = shield(el('section', { className: 'pm-section', hidden: true }));
   let facesOpen = false;
 
-  function faceButton(thumb, account, name, note, onclick) {
+  function faceTile(thumb, account, name, rows, onclick) {
     const button = el('button', { type: 'button', className: 'pm-face', onclick });
     const src = !thumb ? '' : /=[^/]*$/.test(thumb) ? thumb : `${thumb}=w256-h256-k-no?authuser=${account.n}`;
     button.append(el('img', { loading: 'lazy', alt: name ? '' : `Unnamed face in ${account.email}`, src }));
     if (name) button.append(el('span', { textContent: name }));
-    if (note) button.append(el('small', { textContent: note }));
-    return button;
+    const wrap = el('div', { className: 'pm-tile' });
+    wrap.append(button);
+    if (rows) wrap.append(infoBadge(name, rows));
+    return wrap;
   }
 
   // Photos of one person (or one unnamed face) from each account that has them.
-  function showPerson(person, note) {
+  function showPerson(person, rows, note = '') {
     const back = el('button', { type: 'button', textContent: '← All faces', onclick: showFaces });
-    const info = el('p', { role: 'status', textContent: note });
-    faces.replaceChildren(back, el('h2', { textContent: person.name || 'Unnamed face' }), info);
+    const state = el('p', { role: 'status', textContent: note });
+    const title = el('h2', { textContent: person.name || 'Unnamed face' });
+    if (rows) title.append(infoBadge(person.name, rows));
+    faces.replaceChildren(back, title, state);
     const jobs = person.faces.map(({ account, id }) => ({ account, load: (next) => personPage(account.tokens, id, next) }));
-    showGroups(faces, jobs, () => back.isConnected, ({ errors }) => { info.textContent = [note, ...errors].filter(Boolean).join(' · '); });
+    showGroups(faces, jobs, () => back.isConnected, ({ errors }) => { state.textContent = [note, ...errors].filter(Boolean).join(' · '); });
     faces.scrollIntoView();
   }
 
   let facesRun = 0;
   async function showFaces() {
     const run = ++facesRun;
-    const info = el('p', { role: 'status', textContent: 'Reading faces from all accounts…' });
-    faces.replaceChildren(info);
+    const state = el('p', { role: 'status', textContent: 'Reading faces from all accounts…' });
+    faces.replaceChildren(state);
     const { lists, missed } = await loadPeople(false);
     if (run !== facesRun) return;
     const merged = [...mergePeople(lists).values()].sort((a, b) => a.name.localeCompare(b.name));
-    info.textContent = missed.join(' · ');
+    state.textContent = missed.join(' · ');
     const named = el('div', { className: 'pm-faces' });
     named.append(...merged.map((person) => {
       const { thumb, account } = person.faces.find((f) => f.thumb) ?? person.faces[0];
-      const note = presence(person, lists);
-      return faceButton(thumb, account, person.name, note, () => showPerson(person, note));
+      const rows = presence(person, lists);
+      return faceTile(thumb, account, person.name, rows, () => showPerson(person, rows));
     }));
     faces.append(el('h2', { textContent: `All accounts (${merged.length} named)` }), named);
 
@@ -373,8 +403,8 @@
       const grid = el('div', { className: 'pm-faces' });
       const more = el('button', { type: 'button', textContent: 'Show more' });
       const add = () => {
-        grid.append(...unnamed.splice(0, 60).map((p) => faceButton(p.thumb, account, '', '',
-          () => showPerson({ name: '', faces: [{ account, id: p.id }] }, `From ${account.email}`))));
+        grid.append(...unnamed.splice(0, 60).map((p) => faceTile(p.thumb, account, '', null,
+          () => showPerson({ name: '', faces: [{ account, id: p.id }] }, null, `From ${account.email}`))));
         more.hidden = !unnamed.length;
       };
       more.onclick = add;
@@ -502,11 +532,12 @@
       return person.faces.filter((f) => f.account === account).map(({ id }) => ({ account, load: (next) => personPage(account.tokens, id, next) }));
     });
     const title = person?.name ?? query;
-    const where = person ? presence(person, lists) : '';
+    const rows = person && presence(person, lists);
     const report = ({ matches, errors }) => {
       results.matches = matches;
       const summary = matches ? `“${title}” in your other accounts` : `No matches for “${title}” in your other accounts`;
-      note.textContent = [summary, where, ...missed, ...errors].filter(Boolean).join(' · ');
+      note.textContent = [summary, ...missed, ...errors].join(' · ');
+      if (rows) note.append(infoBadge(title, rows));
       const more = results.querySelector('button:not([hidden])');
       pill.textContent = `${matches}${more ? '+' : ''} matches in other accounts ↓`;
     };
