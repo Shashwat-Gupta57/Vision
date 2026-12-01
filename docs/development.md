@@ -49,9 +49,13 @@ These are undocumented. When Google changes a format, start with the parsers in 
 
 1. Update `version` in `vision/manifest.json` and add an entry to `CHANGELOG.md`.
 2. Run the checks, commit and push.
-3. Build the zip from the commit, then publish it. The asset must be named `vision.zip`, because the download links depend on it:
+3. Build `vision.zip` and `vision.crx` from the commit, then publish both. The names must stay the same, because the download links depend on them:
 
 ```bash
 git archive --format=zip -o vision.zip HEAD LICENSE vision ':(exclude)vision/check.js' ':(exclude)vision/package.json'
-gh release create vX.Y.Z vision.zip --title "Vision X.Y.Z" --notes-file notes.md
+unzip -q vision.zip -d build && cp build/LICENSE build/vision/
+chrome --pack-extension="$PWD/build/vision" --pack-extension-key=/path/to/vision.pem   # writes build/vision.crx
+gh release create vX.Y.Z vision.zip build/vision.crx --title "Vision X.Y.Z" --notes-file notes.md
 ```
+
+The `.crx` must always be signed with the same key, or it installs as a different extension. Never commit the key.

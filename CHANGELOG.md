@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 4.1.2 (2026-12-01)
 
-- Licensed under AGPL-3.0.
+- Added `vision.crx` and an experimental Android guide. The extension's code is unchanged.
+- Licensed under AGPL-3.0, with the license included in the downloads.
 
 ## 4.1.1 (2026-12-01)
 

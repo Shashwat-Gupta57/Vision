@@ -33,7 +33,7 @@ A Chrome extension that joins several accounts into one library, inside the norm
 5. Click the Vision icon, tick 2 or more accounts and press **Save**.
 6. Open Google Photos on the account with your **newest** photos.
 
-You need desktop Chrome 123 or newer. See the [install guide](docs/install.md) for updating and removing.
+You need desktop Chrome 123 or newer. See the [install guide](docs/install.md) for updating and removing. For phones, see [Android (experimental)](docs/android.md).
 
 <img src="docs/images/settings.png" alt="Vision settings popup with a list of accounts to merge" width="320">
 
