@@ -1,0 +1,57 @@
+# Development
+
+Plain JavaScript and CSS. No build step, no dependencies.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `vision/manifest.json` | Extension definition |
+| `vision/lib.js` | Requests to Google, response parsing, merging and layout maths. Shared by the page and the popup |
+| `vision/content.js`, `content.css` | Everything added to the Google Photos page |
+| `vision/options.*` | Settings popup |
+| `vision/check.js` | Checks for `lib.js` (not shipped) |
+
+## Run
+
+1. Load the `vision` folder with **Load unpacked** in `chrome://extensions`.
+2. After a change, reload the extension and the Google Photos tab.
+3. Run the checks with Node 18 or newer:
+
+```bash
+cd vision
+npm test
+```
+
+The checks cover `lib.js` only. Test page changes by hand in Google Photos.
+
+## How it works
+
+1. `content.js` reads the page tokens of each ticked account from `photos.google.com/u/N/`.
+2. It sends the same `batchexecute` requests the website uses, with the browser's own session.
+3. Google Photos is a single-page app, so every 500 ms `place()` checks the address and puts the right section at the bottom of Google's scroll area.
+4. The timeline has one block per month. Its height is calculated from cached photo shapes, and its photos load only while it is near the screen.
+
+Requests used, all read-only:
+
+| ID | Purpose |
+|---|---|
+| `lcxiM` | Library by date taken |
+| `EzkLib` | Search by text or by person |
+| `yQelMe` | Face groups |
+| `Z5xsfc` | Albums |
+| `snAcKc` | Album contents |
+| `EzwWhf` | Storage |
+
+These are undocumented. When Google changes a format, start with the parsers in `lib.js`.
+
+## Release
+
+1. Update `version` in `vision/manifest.json` and add an entry to `CHANGELOG.md`.
+2. Run the checks, commit and push.
+3. Build the zip from the commit, then publish it. The asset must be named `vision.zip`, because the download links depend on it:
+
+```bash
+git archive --format=zip -o vision.zip HEAD vision ':(exclude)vision/check.js' ':(exclude)vision/package.json'
+gh release create vX.Y.Z vision.zip --title "Vision X.Y.Z" --notes-file notes.md
+```
