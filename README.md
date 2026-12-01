@@ -10,9 +10,11 @@ A Chrome extension that shows several Google Photos accounts as one library, ins
 - **One date slider:** jump to any month in any account.
 - **Combined search:** matches from your other accounts appear below Google's results.
 - **Merged faces:** people with the same name in several accounts become one entry. A small info badge shows which accounts someone is missing from. Unnamed faces are listed for each account.
+- **Merged albums:** albums from your other accounts appear below Google's, and same-named albums become one.
+- **One viewer:** step through photos across accounts in the same tab. **Edit, share or delete** opens Google's own page for the account that owns the photo. You can switch this off in settings to open photos in a new tab.
 - **Combined storage:** total used across all accounts, above the current account's own figure.
 
-Vision only views photos. To delete, edit, share or name faces, click a photo to open it in the account that owns it.
+Vision itself only reads. Editing, sharing and deleting happen in Google's own page, signed in as the account that owns the photo. Name faces and manage albums in the account that owns them.
 
 ## Download and install
 

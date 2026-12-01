@@ -23,10 +23,37 @@
   }
 
   const toPage = (data) => ({
-    items: (data[0] ?? []).map((i) => ({ key: i[0], thumb: i[1]?.[0], taken: i[2] })),
+    items: (data[0] ?? []).map((i) => ({ key: i[0], thumb: i[1]?.[0], taken: i[2], video: Boolean(Object(i.at(-1))[76647426]) })),
     next: data[1] || null,
     last: Number(data[2]) || null,
   });
+
+  // Albums keep their details in a trailing { 72930366: [kind, title, dates, count, shared, authKey] }.
+  function toAlbums(data) {
+    const albums = (data[0] ?? []).map((row) => {
+      const meta = row.findLast((v) => v && typeof v === 'object' && !Array.isArray(v))?.[72930366] ?? [];
+      return { id: row[0], thumb: row[1]?.[0] ?? '', title: (meta[1] ?? '').trim(), count: meta[3] ?? null, authKey: meta[5] ?? null };
+    });
+    return { albums, next: data[1] || null };
+  }
+
+  // Album photos open under their album: their IDs differ from the library's.
+  const albumPath = (album, key) => (album.authKey
+    ? `share/${encodeURIComponent(album.id)}/photo/${encodeURIComponent(key)}?key=${encodeURIComponent(album.authKey)}`
+    : `album/${encodeURIComponent(album.id)}/photo/${encodeURIComponent(key)}`);
+
+  // Same-titled albums become one; untitled ones stay separate. lists: [{ account, albums }].
+  function mergeAlbums(lists) {
+    const merged = new Map();
+    for (const { account, albums } of lists) {
+      for (const album of albums) {
+        const key = album.title ? `t:${nameKey(album.title)}` : `i:${album.id}`;
+        if (!merged.has(key)) merged.set(key, { title: album.title, parts: [] });
+        merged.get(key).parts.push({ account, album });
+      }
+    }
+    return [...merged.values()];
+  }
 
   // Face groups; row layout from andrewfurman/google-photos-web-cli. Unnamed groups have name ''.
   function toPeople(data) {
@@ -57,6 +84,25 @@
   const listPage = async (tokens, pageId = null, from = null) => toPage(await rpc(tokens, 'lcxiM', [pageId, from, 500, null, 1, 1]));
   const searchPage = async (tokens, text, pageId = null) => toPage(await rpc(tokens, 'EzkLib', [text, null, pageId]));
   const personPage = async (tokens, id, pageId = null) => toPage(await rpc(tokens, 'EzkLib', [null, null, pageId, null, 50, null, 1, [null, [[[[[null, id]]]]]]]));
+  async function albumPage(tokens, album, pageId = null) {
+    const data = await rpc(tokens, 'snAcKc', [album.id, pageId, null, album.authKey]);
+    const page = toPage([data[1], data[2]]);
+    for (const item of page.items) item.path = albumPath(album, item.key);
+    return page;
+  }
+
+  async function listAlbums(tokens, page = async (next) => toAlbums(await rpc(tokens, 'Z5xsfc', [next, null, null, null, 1, null, 3, 50, [2], 5]))) {
+    const all = new Map();
+    const tried = new Set();
+    for (let next = null; ;) {
+      const result = await page(next);
+      for (const a of result.albums) all.set(a.id, a);
+      next = result.next;
+      if (!next || tried.has(next)) return [...all.values()];
+      tried.add(next);
+    }
+  }
+
   const peoplePage = async (tokens, pageId = null) => toPeople(await rpc(tokens, 'yQelMe', [pageId, null, null, [[1, null, 1]]]));
 
   // All face groups of an account. Google lists named ones first, so namedOnly can stop early.
@@ -197,5 +243,5 @@
     ...saved.filter((s) => !found.some((f) => f.email === s.email)).map((s) => ({ ...s, missing: found.length > 0 })),
   ];
 
-  globalThis.PM = { ORIGIN, readTokens, readData, toPage, toPeople, getTokens, listPage, searchPage, personPage, listPeople, nameKey, mergePeople, getQuota, readSizes, quotaMeaning, gb, walk, monthStart, dayStart, countDays, byMonth, packedHeight, searchText, scanAccounts, olderThan, accountRows };
+  globalThis.PM = { ORIGIN, readTokens, readData, toPage, toPeople, toAlbums, albumPath, mergeAlbums, albumPage, listAlbums, getTokens, listPage, searchPage, personPage, listPeople, nameKey, mergePeople, getQuota, readSizes, quotaMeaning, gb, walk, monthStart, dayStart, countDays, byMonth, packedHeight, searchText, scanAccounts, olderThan, accountRows };
 })();

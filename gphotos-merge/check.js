@@ -10,7 +10,7 @@ assert.throws(() => readTokens('<html>signed out</html>'), /not found/);
 const wrap = (payload) => `)]}'\n\n123\n${JSON.stringify([['wrb.fr', 'lcxiM', payload]])}\n`;
 const page = (body) => toPage(readData(body));
 const item = ['KEY', ['https://thumb', 10, 20], 1700000000000];
-assert.deepEqual(page(wrap(JSON.stringify([[item], 'NEXT', '42']))), { items: [{ key: 'KEY', thumb: 'https://thumb', taken: 1700000000000 }], next: 'NEXT', last: 42 });
+assert.deepEqual(page(wrap(JSON.stringify([[item], 'NEXT', '42']))), { items: [{ key: 'KEY', thumb: 'https://thumb', taken: 1700000000000, video: false }], next: 'NEXT', last: 42 });
 assert.deepEqual(page(wrap(JSON.stringify([null, null]))), { items: [], next: null, last: null });
 assert.throws(() => page(wrap(null)), /rejected/);
 assert.throws(() => page('nothing'), /no wrb\.fr/);
@@ -83,5 +83,19 @@ assert.equal(quotaMeaning([7.72 * G, 99 * G], shown), null);
 assert.equal(quotaMeaning([2 * G, 15 * G], shown), null);
 assert.equal(gb(45 * G), '45 GB');
 assert.equal(searchText('/u/2/person/AF1QipXXXXXXXXXXXXXXXXXX'), '');
+
+// Albums and videos.
+const { toAlbums, albumPath, mergeAlbums, listAlbums } = globalThis.PM;
+assert.equal(toPage([[['v', ['t'], 1, { 76647426: [9000] }]]]).items[0].video, true);
+assert.deepEqual(toAlbums([[['A1', ['https://c'], 5, { 72930366: [1, ' Goa ', [], 55, true, 'KEY'] }], ['A2', null]], '']), {
+  albums: [{ id: 'A1', thumb: 'https://c', title: 'Goa', count: 55, authKey: 'KEY' }, { id: 'A2', thumb: '', title: '', count: null, authKey: null }], next: null,
+});
+assert.equal(albumPath({ id: 'A', authKey: null }, 'k'), 'album/A/photo/k');
+assert.equal(albumPath({ id: 'A', authKey: 'x/y' }, 'k'), 'share/A/photo/k?key=x%2Fy');
+assert.deepEqual(mergeAlbums([
+  { account: one, albums: [{ id: '1', title: 'Goa' }, { id: '2', title: '' }] },
+  { account: two, albums: [{ id: '3', title: 'goa' }, { id: '4', title: '' }] },
+]).map((a) => a.parts.map((p) => p.album.id)), [['1', '3'], ['2'], ['4']]);
+assert.equal((await listAlbums({}, async () => ({ albums: [{ id: 'x' }], next: 'same' }))).length, 1);
 
 console.log('all checks passed');

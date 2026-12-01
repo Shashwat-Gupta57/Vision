@@ -1,7 +1,10 @@
-// Adds the other accounts to Google Photos: timeline, date slider, search, faces and storage. View only.
+// Adds the other accounts to Google Photos: timeline, date slider, search, faces, albums and storage.
+// It only reads; editing happens in Google's own page for the account that owns the photo.
 (async () => {
-  const { ORIGIN, getTokens, listPage, searchPage, personPage, listPeople, nameKey, mergePeople, getQuota, readSizes, quotaMeaning, gb, walk, monthStart, dayStart, countDays, byMonth, packedHeight, searchText, scanAccounts, olderThan } = globalThis.PM;
-  const { accounts = [] } = await chrome.storage.local.get('accounts');
+  const { ORIGIN, getTokens, listPage, searchPage, personPage, listPeople, nameKey, mergePeople, mergeAlbums, albumPage, listAlbums, getQuota, readSizes, quotaMeaning, gb, walk, monthStart, dayStart, countDays, byMonth, packedHeight, searchText, scanAccounts, olderThan } = globalThis.PM;
+  const { accounts = [], sameTab: savedSameTab = true } = await chrome.storage.local.get(['accounts', 'sameTab']);
+  let sameTab = savedSameTab;
+  chrome.storage.onChanged.addListener((changes) => { if (changes.sameTab) sameTab = changes.sameTab.newValue; });
   if (accounts.length < 2) return; // not configured: do nothing
 
   const here = Number(location.pathname.match(/^\/u\/(\d+)/)?.[1] ?? 0);
@@ -22,7 +25,7 @@
 
   const results = shield(el('section', { className: 'pm-section', hidden: true }));
   const pill = shield(el('button', { id: 'pm-pill', type: 'button', hidden: true }));
-  pill.onclick = () => (results.hidden ? faces : results).scrollIntoView({ behavior: 'smooth' });
+  pill.onclick = () => [results, faces, albums].find((part) => !part.hidden)?.scrollIntoView({ behavior: 'smooth' });
 
   const problems = [];
   const say = (text) => { status.textContent = [text, ...problems].filter(Boolean).join(' · '); };
@@ -31,8 +34,17 @@
   const dayLabel = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const label = (ms) => new Date(ms).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
 
-  function tile(account, item) {
-    const link = el('a', { href: `${ORIGIN}/u/${account.n}/photo/${encodeURIComponent(item.key)}`, target: '_blank', rel: 'noreferrer' });
+  const opened = new WeakMap(); // photo link -> what the viewer needs
+  const photoUrl = ({ account, item }) => `${ORIGIN}/u/${account.n}/${item.path ?? `photo/${encodeURIComponent(item.key)}`}`;
+
+  function tile(account, item, block) {
+    const link = el('a', { href: photoUrl({ account, item }), target: '_blank', rel: 'noreferrer' });
+    opened.set(link, { account, item, block, link });
+    link.addEventListener('click', (e) => {
+      if (!sameTab || e.ctrlKey || e.metaKey || e.shiftKey) return; // normal link: new tab
+      e.preventDefault();
+      view(opened.get(link));
+    });
     link.append(el('img', {
       loading: 'lazy',
       alt: `Photo from ${account.email}, ${new Date(item.taken).toLocaleDateString()}`,
@@ -65,17 +77,23 @@
     const typed = document.querySelector('[role="search"] input, input[role="combobox"], form input[type="text"]')?.value;
     const query = searchText(location.pathname, typed);
     const onFaces = /^(\/u\/\d+)?\/people\/?$/.test(location.pathname);
-    const section = onTimeline ? timeline : onFaces ? faces : query !== null ? results : null;
+    const onAlbums = /^(\/u\/\d+)?\/albums\/?$/.test(location.pathname);
+    const section = onTimeline ? timeline : onFaces ? faces : onAlbums ? albums : query !== null ? results : null;
     timeline.hidden = section !== timeline;
     results.hidden = section !== results;
     faces.hidden = section !== faces;
+    albums.hidden = section !== albums;
     if (query !== null) search(query);
     if (onFaces && !facesOpen) showFaces();
     facesOpen = onFaces;
+    if (onAlbums && !albumsOpen) showAlbums();
+    albumsOpen = onAlbums;
     if (onFaces && faces.count) pill.textContent = `${faces.count} people from all accounts ↓`;
-    pill.hidden = !(results.hidden ? onFaces && faces.count && faces.getBoundingClientRect().top > innerHeight : results.matches);
+    if (onAlbums && albums.count) pill.textContent = `${albums.count} albums from other accounts ↓`;
+    const below = (part) => !part.hidden && part.count && part.getBoundingClientRect().top > innerHeight;
+    pill.hidden = !(results.hidden ? below(faces) || below(albums) : results.matches);
     placeStorage();
-    if (!pill.isConnected) document.body.append(pill, scrub, info);
+    if (!pill.isConnected) document.body.append(pill, scrub, info, viewer);
     if (section) scroller = findScroller();
     if (section && scroller) {
       if (getComputedStyle(scroller).position === 'static') scroller.style.position = 'relative';
@@ -144,7 +162,7 @@
       block.grid.replaceChildren(...[...block.days.keys()].map((day) => {
         const group = el('div');
         const photos = el('div', { className: 'pm-photos' });
-        photos.append(...items.filter((i) => dayStart(i.taken) === day).map((item) => tile(block.account, item)));
+        photos.append(...items.filter((i) => dayStart(i.taken) === day).map((item) => tile(block.account, item, block)));
         group.append(el('h4', { textContent: dayLabel(day) }), photos);
         return group;
       }));
@@ -290,6 +308,172 @@
     e.preventDefault();
     scroller.scrollTop = target.top;
   });
+
+  // ---- Viewer: steps through photos across months and accounts; Edit opens Google's own page for the owner. ----
+  const viewer = shield(el('dialog', { id: 'pm-viewer', ariaLabel: 'Photo viewer' }));
+  const bar = el('header');
+  const caption = el('span');
+  const edit = el('button', { type: 'button', textContent: 'Edit, share or delete' });
+  const newTab = el('a', { textContent: 'Open in new tab', target: '_blank', rel: 'noreferrer' });
+  const close = el('button', { type: 'button', textContent: '✕', ariaLabel: 'Close' });
+  const stage = el('div', { className: 'pm-stage' });
+  const before = el('button', { type: 'button', className: 'pm-step', textContent: '‹', ariaLabel: 'Newer photo' });
+  const after = el('button', { type: 'button', className: 'pm-step', textContent: '›', ariaLabel: 'Older photo' });
+  bar.append(caption, edit, newTab, close);
+  viewer.append(bar, before, stage, after);
+  let showing;
+  let stepping = false;
+  let frameTimer;
+
+  function view(photo) {
+    showing = photo;
+    const { account, item } = photo;
+    const url = (suffix) => `${item.thumb}=${suffix}?authuser=${account.n}`;
+    let media;
+    if (item.video) {
+      media = el('video', { controls: true, autoplay: true });
+      media.append(...['m37', 'm22', 'm18', 'dv'].map((size) => el('source', { src: url(size) })));
+      media.lastChild.onerror = () => { stage.textContent = 'This video could not be played here. Use “Open in new tab”.'; };
+    } else {
+      const scale = devicePixelRatio || 1;
+      media = el('img', { alt: `Photo from ${account.email}`, src: url(`w${Math.round(innerWidth * scale)}-h${Math.round(innerHeight * scale)}-no`) });
+      media.onerror = () => { stage.textContent = 'This photo could not be loaded here. Use “Open in new tab”.'; };
+    }
+    stage.replaceChildren(media);
+    caption.textContent = `${new Date(item.taken).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} · ${account.email.replace(/@gmail\.com$/, '')}`;
+    newTab.href = photoUrl(photo);
+    if (!viewer.open) viewer.showModal();
+  }
+
+  const blockOrder = () => [...list.children].flatMap((part) => [...part.children]).map((e) => blocks.get(e)).filter(Boolean);
+  const monthItems = (block) => (block.items ??= fetchMonth(block)).catch((error) => { block.items = null; throw error; });
+
+  async function neighbour({ account, item, block, link }, dir) {
+    if (!block) {
+      const links = [...(link.closest('.pm-section')?.querySelectorAll('.pm-grid a') ?? [])];
+      return opened.get(links[links.indexOf(link) + dir]);
+    }
+    const items = await monthItems(block);
+    const next = items[items.findIndex((i) => i.key === item.key) + dir];
+    if (next) return { account, item: next, block };
+    const order = blockOrder();
+    const other = order[order.indexOf(block) + dir];
+    return other && { account: other.account, item: (await monthItems(other)).at(dir > 0 ? 0 : -1), block: other };
+  }
+
+  async function step(dir) {
+    if (stepping || viewer.classList.contains('pm-editing')) return;
+    stepping = true;
+    try {
+      const photo = await neighbour(showing, dir);
+      if (photo && viewer.open) view(photo);
+    } catch (error) {
+      caption.textContent = `Could not load the next photo (${error.message})`;
+    }
+    stepping = false;
+  }
+
+  function startEdit() {
+    const frame = el('iframe', { src: photoUrl(showing), title: `Google Photos, ${showing.account.email}` });
+    let sawPhoto = false;
+    frame.onload = () => {
+      if (!frame.contentDocument) { // blocked, or redirected to sign-in
+        stage.textContent = 'Google did not allow this account to open here. Use “Open in new tab”.';
+      }
+    };
+    // Leaving the photo inside Google's page (its own back arrow) returns to Vision.
+    frameTimer = setInterval(() => {
+      let path = '';
+      try { path = frame.contentWindow.location.pathname; } catch { return; }
+      if (path.includes('/photo/')) sawPhoto = true;
+      else if (sawPhoto) endEdit();
+    }, 400);
+    viewer.classList.add('pm-editing');
+    edit.textContent = '← Back';
+    stage.replaceChildren(frame);
+  }
+
+  // Re-reads the month, since the photo may have been edited or deleted.
+  async function endEdit() {
+    clearInterval(frameTimer);
+    viewer.classList.remove('pm-editing');
+    edit.textContent = 'Edit, share or delete';
+    stage.replaceChildren();
+    const { block, item, account } = showing;
+    if (!block) { if (viewer.open) view(showing); return; }
+    block.items = null;
+    fill(block);
+    const fresh = (await monthItems(block).catch(() => [])).find((i) => i.key === item.key);
+    if (!viewer.open) return;
+    if (fresh) view({ account, item: fresh, block }); else viewer.close();
+  }
+
+  edit.onclick = () => (viewer.classList.contains('pm-editing') ? endEdit() : startEdit());
+  before.onclick = () => step(-1);
+  after.onclick = () => step(1);
+  close.onclick = () => viewer.close();
+  viewer.addEventListener('keydown', (e) => {
+    if (e.target.closest('video')) return;
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
+  });
+  viewer.addEventListener('close', () => {
+    if (viewer.classList.contains('pm-editing')) endEdit();
+    stage.replaceChildren(); // stops video
+  });
+
+  // ---- Albums ----
+  const albums = shield(el('section', { className: 'pm-section', hidden: true }));
+  let albumsOpen = false;
+  let albumLists;
+
+  async function loadAlbums() {
+    connected = await peers;
+    const all = everyone();
+    const settled = await Promise.allSettled(all.map((account) => listAlbums(account.tokens)));
+    const missed = settled.flatMap((r, i) => (r.reason ? [`${all[i].email}: albums not read (${r.reason.message})`] : []));
+    if (missed.length) albumLists = null; // retried next time
+    return {
+      lists: settled.flatMap((r, i) => (r.value ? [{ account: all[i], albums: r.value }] : [])),
+      missed: [...connected.failed, ...missed],
+    };
+  }
+
+  let albumsRun = 0;
+  async function showAlbums() {
+    const run = ++albumsRun;
+    const state = el('p', { role: 'status', textContent: 'Reading albums from your other accounts…' });
+    albums.replaceChildren(state);
+    const { lists, missed } = await (albumLists ??= loadAlbums());
+    if (run !== albumsRun) return;
+    // Google already shows albums that exist only in this account.
+    const merged = mergeAlbums(lists).filter((a) => a.parts.some((p) => p.account !== self));
+    state.textContent = [merged.length ? '' : 'No albums in your other accounts', ...missed].filter(Boolean).join(' · ');
+    const grid = el('div', { className: 'pm-faces pm-albums' });
+    grid.append(...merged.map((entry) => {
+      const { album, account } = entry.parts.find((p) => p.album.thumb) ?? entry.parts[0];
+      const names = [...new Set(entry.parts.map((p) => p.account.email.replace(/@gmail\.com$/, '')))];
+      const unique = uniqueParts(entry);
+      const total = unique.every((p) => p.album.count !== null) ? unique.reduce((sum, p) => sum + p.album.count, 0) : null;
+      const item = faceTile(album.thumb && `${album.thumb}=w400-h400-k-no?authuser=${account.n}`, account, entry.title || 'Untitled', null, () => showAlbum(entry));
+      item.firstChild.append(el('small', { textContent: [total !== null && `${total} item${total === 1 ? '' : 's'}`, names.join(', ')].filter(Boolean).join(' · ') }));
+      return item;
+    }));
+    albums.append(el('h2', { textContent: 'From your other accounts' }), grid);
+    albums.count = merged.length;
+  }
+
+  // A shared album can appear in several accounts under the same ID: show it once.
+  const uniqueParts = ({ parts }) => parts.filter((p, i) => parts.findIndex((q) => q.album.id === p.album.id) === i);
+
+  function showAlbum(entry) {
+    const back = el('button', { type: 'button', textContent: '← All albums', onclick: showAlbums });
+    const state = el('p', { role: 'status' });
+    albums.replaceChildren(back, el('h2', { textContent: entry.title || 'Untitled' }), state);
+    const jobs = uniqueParts(entry).map(({ account, album }) => ({ account, load: (next) => albumPage(account.tokens, album, next) }));
+    showGroups(albums, jobs, () => back.isConnected, ({ errors }) => { state.textContent = errors.join(' · '); });
+    albums.scrollIntoView();
+  }
 
   // ---- Faces ----
   const everyone = () => accounts.flatMap(({ email }) => {
@@ -440,8 +624,15 @@
     const text = [...document.querySelectorAll('div, span, a')].findLast((e) => e.textContent.length < 60
       && readSizes(e.textContent) && e.checkVisibility() && !e.closest('.pm-section, #pm-storage'));
     if (!text) return;
-    const bar = text.previousElementSibling;
-    text.parentElement.insertBefore(storage, bar && bar.offsetHeight <= 16 ? bar : text);
+    // Google's bar is the thin, wide element just above the text, not always its direct sibling.
+    const { top } = text.getBoundingClientRect();
+    let root = text;
+    while (root.parentElement && root.parentElement.textContent.length < 120) root = root.parentElement;
+    const thin = [...root.querySelectorAll('*')].find((e) => {
+      const r = e.getBoundingClientRect();
+      return r.width >= 100 && r.height >= 1 && r.height <= 12 && r.bottom <= top + 2 && top - r.bottom <= 32;
+    });
+    (thin ?? text).before(storage);
     showStorage(readSizes(text.textContent));
   }
 
