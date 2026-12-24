@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision documentation</title>
+<meta name="description" content="How to install and use Vision, how it works, what it stores, and how to read or change its code.">
+<meta property="og:title" content="Vision documentation">
+<meta property="og:description" content="How to install and use Vision, and how it handles your accounts.">
+<meta property="og:image" content="https://vision.talken.in/img/share.jpg">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../img/icon.png">
+<link rel="preload" href="../mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../docs.css">
+<script>document.documentElement.classList.add('js')</script>
+<script src="../base.js" defer></script>
+<script src="../docs.js" defer></script>
+</head>
+<body class="docs">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav top">
+  <a class="brand" href="../"><img src="../img/icon.png" alt="" width="32" height="32">Vision</a>
+  <nav aria-label="Main">
+    <a href="../#features">Features</a>
+    <a href="../#install">Download</a>
+    <a href="./" aria-current="page">Docs</a>
+    <a href="https://github.com/Shashwat-Gupta57/Vision">GitHub</a>
+  </nav>
+</header>
+
+<div class="docs-top">
+  <canvas class="strands" aria-hidden="true"></canvas>
+  <h1 class="reg">Everything about Vision</h1>
+  <label class="find">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+    <span class="hide">Search the docs</span>
+    <input type="search" placeholder="Search the docs" autocomplete="off">
+    <kbd aria-hidden="true">/</kbd>
+  </label>
+</div>
+
+<div class="docs-body">
+  <nav class="side" aria-label="Documentation">
+{{nav}}
+  </nav>
+  <main id="main">
+    <p class="note">These docs describe version 5, which is finished in the source code and comes with the next release. The current download is 4.1.2. Parts marked <span class="badge">Version 5</span> are not in it yet.</p>
+    <div class="found" role="status" hidden></div>
+{{articles}}
+  </main>
+</div>
+
+<footer>
+  <p>Vision is an unofficial project, not affiliated with or endorsed by Google. Google Photos is a trademark of Google LLC.</p>
+  <nav aria-label="Footer">
+    <a href="../">Home</a>
+    <a href="https://github.com/Shashwat-Gupta57/Vision/issues">Report a problem</a>
+    <a href="https://github.com/Shashwat-Gupta57/Vision/tree/web#photos">Photo credits</a>
+  </nav>
+</footer>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Vision website
 
-The site at https://shashwat-gupta57.github.io/Vision/. Plain HTML, CSS and JavaScript, with no build step and no dependencies.
+The site at https://vision.talken.in/. Plain HTML, CSS and JavaScript, with no dependencies.
 
 - `web` branch: this source
 - `gh-pages` branch: what GitHub Pages serves, always the same commit
@@ -8,6 +8,16 @@ The site at https://shashwat-gupta57.github.io/Vision/. Plain HTML, CSS and Java
 ## Preview
 
 Run `python -m http.server` here and open http://localhost:8000.
+
+## Docs page
+
+`docs/index.html` is generated from `docs/` and `CHANGELOG.md` on the `main` branch. Don't edit it by hand. This folder must sit inside a checkout of `main`, as a worktree named `web`:
+
+```
+node build-docs.mjs
+```
+
+The text around the documents is in `docs.template.html`.
 
 ## Publish
 
@@ -17,7 +27,7 @@ Commit on `web`, then:
 git push origin web web:gh-pages
 ```
 
-When version 5 is released, update the "Next, a window onto all of it" section in `index.html`.
+When version 5 is released, update the "Next, a window onto all of it" section in `index.html`, the note in `docs.template.html` and `FROM_V5` in `build-docs.mjs`.
 
 ## Photos
 

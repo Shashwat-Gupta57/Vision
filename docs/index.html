@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision documentation</title>
+<meta name="description" content="How to install and use Vision, how it works, what it stores, and how to read or change its code.">
+<meta property="og:title" content="Vision documentation">
+<meta property="og:description" content="How to install and use Vision, and how it handles your accounts.">
+<meta property="og:image" content="https://vision.talken.in/img/share.jpg">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../img/icon.png">
+<link rel="preload" href="../mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../docs.css">
+<script>document.documentElement.classList.add('js')</script>
+<script src="../base.js" defer></script>
+<script src="../docs.js" defer></script>
+</head>
+<body class="docs">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav top">
+  <a class="brand" href="../"><img src="../img/icon.png" alt="" width="32" height="32">Vision</a>
+  <nav aria-label="Main">
+    <a href="../#features">Features</a>
+    <a href="../#install">Download</a>
+    <a href="./" aria-current="page">Docs</a>
+    <a href="https://github.com/Shashwat-Gupta57/Vision">GitHub</a>
+  </nav>
+</header>
+
+<div class="docs-top">
+  <canvas class="strands" aria-hidden="true"></canvas>
+  <h1 class="reg">Everything about Vision</h1>
+  <label class="find">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+    <span class="hide">Search the docs</span>
+    <input type="search" placeholder="Search the docs" autocomplete="off">
+    <kbd aria-hidden="true">/</kbd>
+  </label>
+</div>
+
+<div class="docs-body">
+  <nav class="side" aria-label="Documentation">
+<div><h2>Start</h2><ul><li><a href="#install">Install</a></li><li><a href="#usage">User guide</a></li><li><a href="#android">Android</a></li><li><a href="#troubleshooting">Troubleshooting</a></li></ul></div>
+<div><h2>Understand</h2><ul><li><a href="#how-it-works">How it works</a></li><li><a href="#privacy">Privacy</a></li></ul></div>
+<div><h2>Project</h2><ul><li><a href="#open-source">Open source</a></li><li><a href="#development">Development</a></li><li><a href="#changelog">Changelog</a></li></ul></div>
+  </nav>
+  <main id="main">
+    <p class="note">These docs describe version 5, which is finished in the source code and comes with the next release. The current download is 4.1.2. Parts marked <span class="badge">Version 5</span> are not in it yet.</p>
+    <div class="found" role="status" hidden></div>
+<article>
+
+<h2 id="install"><a href="#install">Install, update and remove</a></h2>
+<p>You need desktop Chrome 123 or newer.</p>
+
+<h3 id="install-install"><a href="#install-install">Install</a></h3>
+<ol><li><a href="https://github.com/Shashwat-Gupta57/Vision/releases/latest/download/vision.zip">Download vision.zip</a>.</li><li>Unzip it somewhere permanent. Chrome runs Vision from that folder, so don't move or delete it afterwards.</li><li>Open <code>chrome://extensions</code> and turn on <strong>Developer mode</strong> (top right).</li><li>Click <strong>Load unpacked</strong> and choose the <code>vision</code> folder, the one that contains <code>manifest.json</code>.</li><li>Optional: click the puzzle piece in Chrome's toolbar and pin Vision.</li></ol>
+
+<h3 id="install-set-up"><a href="#install-set-up">Set up</a></h3>
+<ol><li>Sign in to all your accounts at <a href="https://photos.google.com">photos.google.com</a> in the same Chrome profile. Use <strong>Add another account</strong> in Google's account menu.</li><li>Click the Vision icon. The first time, it looks for your signed-in accounts. Keep the popup open until the list appears.</li><li>Tick 2 or more accounts and press <strong>Save</strong>.</li><li>Open or reload Google Photos on the account with your <strong>newest</strong> photos.</li></ol>
+<p>The first load reads the date and shape of every photo, so the slider takes a moment to fill in.</p>
+<figure><img class="shot" src="../img/settings.png" width="456" height="680" loading="lazy" alt="Vision’s popup: a list of accounts with three of four ticked, a Save button, and a switch for opening photos in the same tab"><figcaption>The popup, with three of four accounts ticked.</figcaption></figure>
+
+<h3 id="install-update"><a href="#install-update">Update</a></h3>
+<ol><li>Download the new <code>vision.zip</code> and unzip it over the same folder, replacing the files.</li><li>Open <code>chrome://extensions</code> and click the reload arrow on Vision.</li><li>Reload Google Photos.</li></ol>
+<p>Keep the same folder. Chrome treats a different folder as a new extension, so you would have to choose your accounts again.</p>
+
+<h3 id="install-turn-off-or-remove"><a href="#install-turn-off-or-remove">Turn off or remove</a></h3>
+<ul><li><strong>Turn off merging:</strong> untick every account in the popup and press <strong>Save</strong>.</li><li><strong>Remove:</strong> open <code>chrome://extensions</code> and click <strong>Remove</strong> on Vision. This also deletes its saved data. Then delete the folder.</li></ul>
+
+<p class="source"><a href="https://github.com/Shashwat-Gupta57/Vision/blob/main/docs/install.md">Read or improve this page on GitHub</a></p>
+</article>
+
+<article>
+
+<h2 id="usage"><a href="#usage">User guide</a></h2>
+<p>Vision works inside the normal Google Photos website, on any account you ticked in its popup. After changing which accounts are ticked, reload Google Photos.</p>
+
+<h3 id="usage-timeline"><a href="#usage-timeline">Timeline</a></h3>
+<p>Open the account with your <strong>newest</strong> photos and scroll. When its photos end, the next older account continues below, under its email address, with month and day headings. Rows keep each photo's real shape, as in Google's own grid. Videos show their length.</p>
+<p>Here accounts follow one another and are not mixed by date. An account whose newest photo is newer than the current account's is left out, so start from the newest account or use the Vision window.</p>
+
+<h3 id="usage-vision-window"><a href="#usage-vision-window">Vision window</a> <span class="badge">Version 5</span></h3>
+<p>The <strong>Vision</strong> button at the bottom right opens all your accounts together, whichever account you are in.</p>
+<div class="table"><table><thead><tr><th>Tab</th><th>Shows</th></tr></thead><tbody><tr><td>All photos</td><td>Every account mixed by date, with a month list to jump</td></tr><tr><td>Favourites</td><td>Favourites of every account</td></tr><tr><td>Videos, Screenshots</td><td>What Google's own search returns for those words, so results may be incomplete or depend on the account's language</td></tr><tr><td>On this day</td><td>Photos from today's date in earlier years</td></tr><tr><td>Duplicates</td><td>Likely copies, after you press <strong>Look for duplicates</strong></td></tr></tbody></table></div>
+<p><strong>Copies</strong> have the same file key and size in Google Photos. <strong>Possible copies</strong> were taken at the same moment with the same size, in different accounts. Vision only lists them: compare them, then delete in the owning account.</p>
+
+<h3 id="usage-select-and-download"><a href="#usage-select-and-download">Select and download</a> <span class="badge">Version 5</span></h3>
+<p>Hover over a photo that Vision shows and click its circle (on a phone, tap the circle). While something is selected, clicking a photo selects it. Press <strong>Download</strong> to save the files, or <strong>Clear</strong>. Photos in Google's own grid can't be selected this way.</p>
+
+<h3 id="usage-on-this-day"><a href="#usage-on-this-day">On this day</a> <span class="badge">Version 5</span></h3>
+<p>When the accounts in your timeline have photos from today's date in earlier years, a small button appears at the bottom of the timeline. Click it to see them by year, or ✕ to hide it for today.</p>
+
+<h3 id="usage-date-slider"><a href="#usage-date-slider">Date slider</a></h3>
+<p>Vision replaces Google's slider on the timeline with one that covers every account in it. Drag it or click anywhere on it. With the slider focused, ↑ and ↓ move by month.</p>
+<p>Inside the current account, positions are estimates. In the other accounts they are exact.</p>
+
+<h3 id="usage-search"><a href="#usage-search">Search</a></h3>
+<p>Search as usual. Matches from your other accounts appear below Google's results, grouped by account and then by day, newest first. A button at the bottom of the page jumps to them.</p>
+<p>If you search for a person's exact name, Vision uses that person's face group in your other accounts. Ask Photos is not supported.</p>
+
+<h3 id="usage-people"><a href="#usage-people">People</a></h3>
+<p>On <strong>People</strong>, Google's list for the current account stays at the top. Below it:</p>
+<ul><li><strong>All accounts:</strong> one entry per name. Capitals and extra spaces are ignored. Click a person to see their photos from every account.</li><li><strong>Blue i badge:</strong> the person is missing from at least one account. Click it to see which. &quot;Missing&quot; means that account has no face with that name; the person may still be there unnamed.</li><li><strong>Unnamed:</strong> unnamed faces from each other account.</li></ul>
+
+<h3 id="usage-albums"><a href="#usage-albums">Albums</a></h3>
+<p>On <strong>Albums</strong>, your other accounts' albums appear below Google's. Same-named albums become one entry, with photos grouped by account. Albums that exist only in the current account stay in Google's list.</p>
+
+<h3 id="usage-storage"><a href="#usage-storage">Storage</a></h3>
+<p>The sidebar shows the combined total first, then the current account. Click the total to see each account. If an account can't be read, Vision says how many accounts are included.</p>
+
+<h3 id="usage-opening-photos"><a href="#usage-opening-photos">Opening photos</a></h3>
+<p>By default, photos from your other accounts open in Google Photos in a new tab, in the account that owns them.</p>
+<p>Turn on <strong>Open photos in the same tab</strong> in the popup to use Vision's viewer instead:</p>
+<ul><li>← and →, or a swipe, move between photos. In the timeline and in <strong>All photos</strong> this continues across months and accounts.</li><li>Click the photo to zoom.</li><li><strong>Edit, share or delete</strong> opens Google's own page for that photo inside the tab. Deleting there deletes the real photo.</li><li><strong>Open in new tab</strong> is always available, and Ctrl+click (⌘+click on a Mac) skips the viewer.</li></ul>
+<p>Photos from the current account always open in Google's own viewer.</p>
+
+<h3 id="usage-what-must-be-done-in-the-owning-account"><a href="#usage-what-must-be-done-in-the-owning-account">What must be done in the owning account</a></h3>
+<ul><li>Naming, merging or hiding faces</li><li>Creating or changing albums</li><li>Deleting, archiving or sharing several photos at once</li></ul>
+
+<p class="source"><a href="https://github.com/Shashwat-Gupta57/Vision/blob/main/docs/usage.md">Read or improve this page on GitHub</a></p>
+</article>
+
+<article>
+
+<h2 id="android"><a href="#android">Android (experimental)</a></h2>
+<p>Vision is built for desktop Chrome. Version 4.1.2 has also been confirmed working on one Android phone, in Edge Canary. Other phones and browsers are untested.</p>
+<p>Chrome for Android does not support extensions. These steps use <strong>Microsoft Edge Canary</strong>, a test version of Edge that can install an extension from a file. Its menus can change between updates.</p>
+
+<h3 id="android-install"><a href="#android-install">Install</a></h3>
+<ol><li>Install <strong>Edge Canary</strong> from the Play Store.</li><li>Download <a href="https://github.com/Shashwat-Gupta57/Vision/releases/latest/download/vision.crx">vision.crx</a> to your phone. If Edge refuses to download it, use another browser.</li><li>In Edge Canary, open <strong>Settings → About Microsoft Edge</strong> and tap the version number until developer options turn on (about 7 taps).</li><li>Back in <strong>Settings</strong>, open <strong>Developer options → Extension install by crx</strong>, choose <code>vision.crx</code> and confirm.</li><li>Sign in to all your accounts at <a href="https://photos.google.com">photos.google.com</a> in Edge Canary. Turn on <strong>Desktop site</strong> in the menu.</li><li>Open Vision from Edge's extensions menu, tick 2 or more accounts and press <strong>Save</strong>.</li><li>Reload Google Photos on the account with your newest photos.</li></ol>
+
+<h3 id="android-add-it-to-your-home-screen"><a href="#android-add-it-to-your-home-screen">Add it to your home screen</a></h3>
+<ol><li>Open photos.google.com in Edge Canary.</li><li>Open the menu and tap <strong>Add to phone</strong> (the name can vary, such as <strong>Add to Home screen</strong>).</li><li>If Edge asks, choose <strong>Install</strong> for an app window or <strong>Create shortcut</strong> for a browser tab.</li></ol>
+<p>We have not confirmed that extensions run in an installed app window. If Vision is missing there, remove it and choose <strong>Create shortcut</strong>, or use a normal tab.</p>
+
+<h3 id="android-good-to-know"><a href="#android-good-to-know">Good to know</a></h3>
+<ul><li>Keep <strong>Desktop site</strong> on. Google's phone layout has not been tested.</li><li>Photos may open in the Google Photos app, possibly in the wrong account. If so, turn on <strong>Open photos in the same tab</strong> in Vision's popup.</li><li>From version 5.0.0, rows, buttons and the settings page fit a phone. <strong>Download</strong> may not work, because Android browsers may not allow extensions to download.</li><li>To update, install the new <code>vision.crx</code> the same way.</li></ul>
+<p>If it fails, <a href="https://github.com/Shashwat-Gupta57/Vision/issues">open an issue</a> with your Android and Edge versions and the exact message. Hide faces, photos and email addresses.</p>
+
+<p class="source"><a href="https://github.com/Shashwat-Gupta57/Vision/blob/main/docs/android.md">Read or improve this page on GitHub</a></p>
+</article>
+
+<article>
+
+<h2 id="troubleshooting"><a href="#troubleshooting">Troubleshooting</a></h2>
+<p>First try this: open <code>chrome://extensions</code>, click the reload arrow on Vision, then reload Google Photos.</p>
+<div class="table"><table><thead><tr><th>Problem</th><th>Try this</th></tr></thead><tbody><tr><td>Nothing changes in Google Photos</td><td>Tick at least 2 accounts in the popup and save. Make sure the account you have open is one of them.</td></tr><tr><td>An account isn't in the list</td><td>Sign in to it at photos.google.com in the same Chrome profile, then press <strong>Refresh list</strong>.</td></tr><tr><td>&quot;Not found in the last check&quot;</td><td>Sign in to that account again, then press <strong>Refresh list</strong>.</td></tr><tr><td>&quot;skipped: not signed in&quot;, or &quot;no connection, or signed out&quot;</td><td>That account was signed out. Sign in again and reload.</td></tr><tr><td>&quot;No selected account has older photos than this one&quot;</td><td>Open the account with your newest photos instead.</td></tr><tr><td>Slider missing or slow to fill</td><td>Vision is reading your photo dates. Wait on the first load after installing or updating.</td></tr><tr><td>An old photo I added or deleted isn't reflected</td><td>The whole account is read again once a week. Scrolling to that month shows its current photos.</td></tr><tr><td>&quot;couldn't understand Google's answer&quot;</td><td>Reload the page. If it keeps happening, please report it.</td></tr><tr><td>&quot;Vision was updated, reload this page&quot;</td><td>Reload Google Photos.</td></tr><tr><td>Two sliders, or Google's date bubble still shows</td><td>Google probably changed its page. Please report it.</td></tr><tr><td>&quot;Could not load&quot; a month</td><td>Scroll away and back to retry, or reload the page.</td></tr><tr><td>A photo shows on the wrong day</td><td>Vision uses the time zone Google has for the photo. Check the photo's date and time in Google Photos.</td></tr><tr><td>&quot;This search has no words or known name&quot;</td><td>Type the search instead of clicking a suggestion.</td></tr><tr><td>A person isn't merged</td><td>Give them the same name in each account, then reload.</td></tr><tr><td>&quot;could not read combined storage&quot;</td><td>Vision could not confirm the numbers against Google's own, so it hides the total.</td></tr><tr><td>Download starts fewer files than selected</td><td>The message says why. Some browsers don't let extensions download.</td></tr><tr><td>A downloaded photo lacks its location</td><td>Google may remove location data from these downloads. Download from Google Photos itself or Google Takeout instead.</td></tr><tr><td>Video won't play in the same-tab viewer</td><td>Use <strong>Open in new tab</strong>.</td></tr><tr><td>&quot;signed out&quot;</td><td>Sign in to that account again and reload.</td></tr></tbody></table></div>
+
+<h3 id="troubleshooting-report-a-problem"><a href="#troubleshooting-report-a-problem">Report a problem</a></h3>
+<p><a href="https://github.com/Shashwat-Gupta57/Vision/issues">Open an issue</a> with your Vision version (shown in <code>chrome://extensions</code>), your Chrome version, the exact message and the steps.</p>
+<p>Issues are public. Hide faces, photos and email addresses in screenshots, and don't post photo or album links.</p>
+
+<p class="source"><a href="https://github.com/Shashwat-Gupta57/Vision/blob/main/docs/troubleshooting.md">Read or improve this page on GitHub</a></p>
+</article>
+
+<article>
+
+<h2 id="how-it-works"><a href="#how-it-works">How it works</a></h2>
+<p>Vision is a small program that runs inside the Google Photos page in your own browser. It asks Google for each account's photos the same way the website does, then draws them together on the page you already have open.</p>
+
+<h3 id="how-it-works-where-everything-happens"><a href="#how-it-works-where-everything-happens">Where everything happens</a></h3>
+<p>There is no Vision server. Your browser talks to Google, Google answers, and Vision arranges the answers on your screen. You are already signed in to your accounts in Chrome, so Vision never sees a password. Each account is only ever asked about its own library.</p>
+<figure><svg viewBox="0 0 720 300" role="img" aria-label="Vision runs inside your browser. Four accounts connect the browser directly to Google. There is no Vision server between them.">
+    <rect x="1" y="21" width="300" height="258" rx="16" class="box"/><text x="24" y="54" class="b">Your browser</text>
+    <rect x="24" y="76" width="254" height="180" rx="10" class="page"/><text x="42" y="106">Google Photos page</text>
+    <rect x="42" y="126" width="218" height="112" rx="8" class="ink"/><text x="62" y="162" class="w b">Vision</text><text x="62" y="188" class="w">joins the answers</text><text x="62" y="210" class="w">on your screen</text>
+    <g class="lines"><path d="M260 146C400 146 420 90 520 90"/><path d="M260 170C400 170 420 130 520 130"/><path d="M260 194C400 194 420 170 520 170"/><path d="M260 218C400 218 420 210 520 210"/></g>
+    <rect x="520" y="61" width="199" height="178" rx="16" class="box"/><text x="544" y="96" class="b">Google</text><text x="544" y="136">Account 1</text><text x="544" y="160">Account 2</text><text x="544" y="184">Account 3</text><text x="544" y="208">Account 4</text>
+  </svg><figcaption>Every request goes straight from your browser to Google.</figcaption></figure>
+<p>Your photos stay where they are. Vision does not copy, move or merge them between accounts, and it does not add storage.</p>
+
+<h3 id="how-it-works-how-it-finds-your-accounts"><a href="#how-it-works-how-it-finds-your-accounts">How it finds your accounts</a></h3>
+<p>Google numbers the accounts you are signed in to: 0, 1, 2 and so on. When you open the popup for the first time, or press <strong>Refresh list</strong>, Vision checks those numbers until it runs out of accounts. You then choose which ones to join.</p>
+<p>It remembers accounts by email address, not by number, because Google can renumber them when you sign in again. If a number now belongs to a different account, Vision looks for the right one instead of showing you someone else's photos. If it can't find it, it skips that account and says so.</p>
+<p>Vision does nothing until you have ticked at least 2 accounts, and nothing on accounts you left unticked.</p>
+
+<h3 id="how-it-works-two-ways-to-join-by-date"><a href="#how-it-works-two-ways-to-join-by-date">Two ways to join by date</a></h3>
+<ul><li><strong>The timeline</strong> puts accounts one after another: when the newest account ends, the next one begins. It sits below Google's own grid, so everything Google offers for the current account still works.</li><li><strong>The Vision window</strong> mixes every account by date, so photos from the same week sit side by side whichever account holds them.</li></ul>
+<p>A photo is placed on the day it was taken, where it was taken. A photo from late evening in Tokyo stays on that day even if you look at it in London.</p>
+<figure><svg viewBox="0 0 720 230" role="img" aria-label="In the timeline, the photos of each account form one block after another. In the Vision window, photos of all accounts are mixed by date.">
+    <text x="0" y="18" class="b">Timeline</text><rect x="0" y="32" width="39" height="52" class="k1"/><rect x="45" y="32" width="39" height="52" class="k1"/><rect x="90" y="32" width="39" height="52" class="k1"/><rect x="135" y="32" width="39" height="52" class="k1"/><rect x="180" y="32" width="39" height="52" class="k1"/><rect x="225" y="32" width="39" height="52" class="k2"/><rect x="270" y="32" width="39" height="52" class="k2"/><rect x="315" y="32" width="39" height="52" class="k2"/><rect x="360" y="32" width="39" height="52" class="k2"/><rect x="405" y="32" width="39" height="52" class="k2"/><rect x="450" y="32" width="39" height="52" class="k3"/><rect x="495" y="32" width="39" height="52" class="k3"/><rect x="540" y="32" width="39" height="52" class="k3"/><rect x="585" y="32" width="39" height="52" class="k4"/><rect x="630" y="32" width="39" height="52" class="k4"/><rect x="675" y="32" width="39" height="52" class="k4"/><text x="0" y="134" class="b">Vision window</text><rect x="0" y="148" width="39" height="52" class="k1"/><rect x="45" y="148" width="39" height="52" class="k2"/><rect x="90" y="148" width="39" height="52" class="k1"/><rect x="135" y="148" width="39" height="52" class="k3"/><rect x="180" y="148" width="39" height="52" class="k1"/><rect x="225" y="148" width="39" height="52" class="k2"/><rect x="270" y="148" width="39" height="52" class="k1"/><rect x="315" y="148" width="39" height="52" class="k3"/><rect x="360" y="148" width="39" height="52" class="k2"/><rect x="405" y="148" width="39" height="52" class="k4"/><rect x="450" y="148" width="39" height="52" class="k2"/><rect x="495" y="148" width="39" height="52" class="k3"/><rect x="540" y="148" width="39" height="52" class="k1"/><rect x="585" y="148" width="39" height="52" class="k4"/><rect x="630" y="148" width="39" height="52" class="k3"/><rect x="675" y="148" width="39" height="52" class="k4"/><text x="0" y="224">Newest</text><text x="714" y="224" text-anchor="end">Oldest</text>
+  </svg><figcaption>Each colour is an account, each block a photo.</figcaption></figure>
+
+<h3 id="how-it-works-how-the-grid-stays-fast"><a href="#how-it-works-how-the-grid-stays-fast">How the grid stays fast</a></h3>
+<p>Before it shows anything, Vision reads the date and shape of each photo, not the photo itself. From that it works out where every photo will go and how tall every month will be. The pictures load only when you scroll near them. That is why the slider can jump to any month at once, even in a library of many thousands.</p>
+
+<h3 id="how-it-works-what-it-remembers"><a href="#how-it-works-what-it-remembers">What it remembers</a></h3>
+<p>Reading a whole library takes a moment, so Vision keeps the dates and shapes on your computer and reads as little as it can after that:</p>
+<div class="table"><table><thead><tr><th>When</th><th>What it reads</th></tr></thead><tbody><tr><td>Nothing new since the last look, within a day</td><td>Nothing</td></tr><tr><td>New photos, or a day has passed</td><td>Recent months only</td></tr><tr><td>Once a week</td><td>The whole account again, to catch old photos you added or deleted</td></tr></tbody></table></div>
+<p>People and albums appear at once from the last visit and are checked again in the background. The <a href="#privacy">privacy page</a> lists exactly what is stored. Removing the extension deletes all of it.</p>
+
+<h3 id="how-it-works-how-it-decides-what-belongs-together"><a href="#how-it-works-how-it-decides-what-belongs-together">How it decides what belongs together</a></h3>
+<div class="table"><table><thead><tr><th>Joined</th><th>By</th></tr></thead><tbody><tr><td>People</td><td>The same name. Capitals and extra spaces don't matter. Vision never compares faces itself.</td></tr><tr><td>Albums</td><td>The same title. Albums without a title stay separate.</td></tr><tr><td>Copies</td><td>The same file key from Google and the same size</td></tr><tr><td>Possible copies</td><td>Taken at the same moment, with the same size, in different accounts</td></tr></tbody></table></div>
+<p>Two different people with the same name become one entry, so give them different names in Google Photos. Bursts from a single account are not listed as possible copies.</p>
+
+<h3 id="how-it-works-how-storage-is-added-up"><a href="#how-it-works-how-storage-is-added-up">How storage is added up</a></h3>
+<p>Google's page shows the storage of one account. Vision asks for the same figure for the others and adds them. First it checks its own reading of the current account against the number Google is showing. If they don't agree, it hides the total instead of showing a wrong one.</p>
+
+<h3 id="how-it-works-what-it-can-and-cant-change"><a href="#how-it-works-what-it-can-and-cant-change">What it can and can't change</a></h3>
+<div class="table"><table><thead><tr><th>Vision itself</th><th>Google's own page</th></tr></thead><tbody><tr><td>Lists photos, people, albums, search results and storage</td><td>Edits, deletes, archives and shares</td></tr><tr><td>Shows pictures and videos</td><td>Names and merges faces</td></tr><tr><td>Downloads the photos you select</td><td>Creates and changes albums</td></tr></tbody></table></div>
+<p>Vision's own requests only read. When you choose <strong>Edit, share or delete</strong>, it opens Google's page for that photo, signed in as the account that owns it. Anything you do there is real.</p>
+
+<h3 id="how-it-works-when-something-goes-wrong"><a href="#how-it-works-when-something-goes-wrong">When something goes wrong</a></h3>
+<ul><li><strong>An account can't be read.</strong> The others still work, and Vision names the one it skipped and why.</li><li><strong>The tab was open for hours.</strong> Vision renews its session with Google once by itself and tries again. If the account turns out to be a different one, it stops and asks you to reload.</li><li><strong>Google's answer makes no sense.</strong> Vision shows a notice with a link to report it, instead of showing an empty page as if you had no photos.</li></ul>
+
+<h3 id="how-it-works-where-it-can-break"><a href="#how-it-works-where-it-can-break">Where it can break</a></h3>
+<p>Google does not offer an official way to do this. Vision uses the same undocumented requests as the Google Photos website, so a change at Google can break any part of it until it is updated. Using it may also go against Google's terms. Vision is not affiliated with Google, and you use it at your own risk.</p>
+
+<p class="source"><a href="https://github.com/Shashwat-Gupta57/Vision/blob/main/docs/how-it-works.md">Read or improve this page on GitHub</a></p>
+</article>
+
+<article>
+
+<h2 id="privacy"><a href="#privacy">Privacy</a></h2>
+<p>Vision has no server, no analytics and no ads. The developer receives nothing.</p>
+
+<h3 id="privacy-what-it-connects-to"><a href="#privacy-what-it-connects-to">What it connects to</a></h3>
+<p>Only Google, using the accounts you are already signed in to in Chrome:</p>
+<ul><li><code>photos.google.com</code>, to list photos, people, albums, search results and storage</li><li>the Google image addresses that Google Photos returns, to show pictures and videos</li></ul>
+<p>Vision never asks for or stores your password. It reads the page tokens Google Photos gives your browser, keeps them in memory while the page is open, and sends them only to Google.</p>
+
+<h3 id="privacy-what-it-stores"><a href="#privacy-what-it-stores">What it stores</a></h3>
+<p>In Chrome's local extension storage on your computer, and nowhere else:</p>
+<ul><li>the email addresses of signed-in accounts it found, and which ones you ticked</li><li>for each merged account, the days that have photos and the shape (width to height) of each photo</li><li>for each merged account, the names of people and titles of albums, with the IDs, access keys and cover picture addresses needed to show them</li><li>your viewer setting, and whether you hid &quot;On this day&quot; today</li></ul>
+<p>It does not store the photos themselves. Unticking an account and saving deletes what was cached about it. Removing the extension deletes everything.</p>
+
+<h3 id="privacy-permissions"><a href="#privacy-permissions">Permissions</a></h3>
+<div class="table"><table><thead><tr><th>Permission</th><th>Why</th></tr></thead><tbody><tr><td><code>storage</code></td><td>Save the settings and cache listed above</td></tr><tr><td><code>downloads</code></td><td>Save the photos you select, only when you press <strong>Download</strong></td></tr><tr><td><code>https://photos.google.com/*</code></td><td>Read your accounts and add to the Google Photos page</td></tr></tbody></table></div>
+
+<h3 id="privacy-what-it-can-change"><a href="#privacy-what-it-can-change">What it can change</a></h3>
+<p>Vision's own requests only read. When you click <strong>Edit, share or delete</strong>, Google's own page opens and anything you do there is real.</p>
+
+<p class="source"><a href="https://github.com/Shashwat-Gupta57/Vision/blob/main/docs/privacy.md">Read or improve this page on GitHub</a></p>
+</article>
+
+<article>
+
+<h2 id="open-source"><a href="#open-source">Open source</a></h2>
+<p>All of Vision's code is public at <a href="https://github.com/Shashwat-Gupta57/Vision">github.com/Shashwat-Gupta57/Vision</a>. You don't have to trust this page: you can read what runs in your browser, line by line. There is no build step, so the files in the repository are the files Chrome loads.</p>
+
+<h3 id="open-source-what-the-license-lets-you-do"><a href="#open-source-what-the-license-lets-you-do">What the license lets you do</a></h3>
+<p>Vision is licensed under the <a href="https://github.com/Shashwat-Gupta57/Vision/blob/main/LICENSE">GNU Affero General Public License v3.0</a> (AGPL-3.0-only). In short:</p>
+<ul><li><strong>Use it</strong> for anything, free of charge.</li><li><strong>Read and change it</strong> however you like.</li><li><strong>Share it</strong>, changed or not, as long as you pass on the source code under the same license and keep the copyright notice.</li><li><strong>Run a changed version as an online service</strong> only if you offer its users the source code too.</li></ul>
+<p>It comes with no warranty. This is a summary, and the license text is what counts.</p>
+
+<h3 id="open-source-check-it-yourself"><a href="#open-source-check-it-yourself">Check it yourself</a></h3>
+<ol><li>Open the <a href="https://github.com/Shashwat-Gupta57/Vision/tree/main/vision">vision folder</a> on GitHub. The extension is a handful of plain JavaScript, HTML and CSS files.</li><li>Look at <code>manifest.json</code> for the permissions it asks for.</li><li>In Chrome, open Google Photos, press F12 and choose <strong>Network</strong> to watch every request the page makes.</li></ol>
+
+<h3 id="open-source-help-out"><a href="#open-source-help-out">Help out</a></h3>
+<ul><li><strong>Something broken?</strong> <a href="https://github.com/Shashwat-Gupta57/Vision/issues">Open an issue</a> with the exact message and the steps. Hide faces, photos and email addresses in screenshots.</li><li><strong>Have an idea?</strong> Open an issue and describe what you were trying to do.</li><li><strong>Want to change the code?</strong> Start with <a href="#development">development</a>, run the checks and open a pull request.</li></ul>
+
+<h3 id="open-source-credits"><a href="#open-source-credits">Credits</a></h3>
+<p>The formats of Google's requests were learned from <a href="https://github.com/xob0t/Google-Photos-Toolkit">Google Photos Toolkit</a> and <a href="https://github.com/andrewfurman/google-photos-web-cli">google-photos-web-cli</a>, both under the MIT license.</p>
+
+<p class="source"><a href="https://github.com/Shashwat-Gupta57/Vision/blob/main/docs/open-source.md">Read or improve this page on GitHub</a></p>
+</article>
+
+<article>
+
+<h2 id="development"><a href="#development">Development</a></h2>
+<p>Plain JavaScript and CSS. No build step, no dependencies.</p>
+
+<h3 id="development-files"><a href="#development-files">Files</a></h3>
+<div class="table"><table><thead><tr><th>File</th><th>Purpose</th></tr></thead><tbody><tr><td><code>vision/manifest.json</code></td><td>Extension definition</td></tr><tr><td><code>vision/lib.js</code></td><td>Requests to Google, response parsing, merging and layout maths. Shared by the page and the popup</td></tr><tr><td><code>vision/content.js</code>, <code>content.css</code></td><td>Everything added to the Google Photos page</td></tr><tr><td><code>vision/background.js</code></td><td>Starts downloads, for Google's photo hosts only</td></tr><tr><td><code>vision/options.*</code></td><td>Settings popup</td></tr><tr><td><code>vision/check.js</code></td><td>Checks for <code>lib.js</code> and <code>background.js</code> (not shipped)</td></tr><tr><td><code>tests/</code></td><td>Page tests: a fake Google Photos driven in headless Chrome (not shipped)</td></tr></tbody></table></div>
+
+<h3 id="development-run"><a href="#development-run">Run</a></h3>
+<ol><li>Load the <code>vision</code> folder with <strong>Load unpacked</strong> in <code>chrome://extensions</code>.</li><li>After a change, reload the extension and the Google Photos tab.</li><li>Run the checks with Node 22 or newer. The page tests also need Chrome (set <code>CHROME</code> to its path if it isn't found):</li></ol>
+<pre tabindex="0"><code>cd vision
+npm test
+npm run test:page</code></pre>
+<p>The page tests use a fake page, so also try changes in the real Google Photos. Both run on GitHub for every push.</p>
+
+<h3 id="development-how-it-works"><a href="#development-how-it-works">How it works</a></h3>
+<ol><li><code>content.js</code> reads the page tokens of each ticked account from <code>photos.google.com/u/N/</code>.</li><li>It sends the same <code>batchexecute</code> requests the website uses, with the browser's own session.</li><li>Google Photos is a single-page app, so every 500 ms <code>place()</code> checks the address and puts the right section at the bottom of Google's scroll area.</li><li>The timeline has one block per month. Its height is calculated from cached photo shapes, and its photos load only while it is near the screen.</li></ol>
+<p>Requests used, all read-only:</p>
+<div class="table"><table><thead><tr><th>ID</th><th>Purpose</th></tr></thead><tbody><tr><td><code>lcxiM</code></td><td>Library by date taken</td></tr><tr><td><code>EzkLib</code></td><td>Search by text or by person</td></tr><tr><td><code>yQelMe</code></td><td>Face groups</td></tr><tr><td><code>Z5xsfc</code></td><td>Albums</td></tr><tr><td><code>snAcKc</code></td><td>Album contents</td></tr><tr><td><code>EzwWhf</code></td><td>Storage</td></tr></tbody></table></div>
+<p>These are undocumented. When Google changes a format, start with the parsers in <code>lib.js</code>.</p>
+
+<p class="source"><a href="https://github.com/Shashwat-Gupta57/Vision/blob/main/docs/development.md">Read or improve this page on GitHub</a></p>
+</article>
+
+<article>
+
+<h2 id="changelog"><a href="#changelog">Changelog</a></h2>
+
+<h3 id="changelog-500-2026-12-01"><a href="#changelog-500-2026-12-01">5.0.0 (2026-12-01)</a></h3>
+<p>Added</p>
+<ul><li><strong>Vision window:</strong> a Vision button opens every account together, mixed by date, from whichever account is open. It has tabs for all photos, favourites, videos, screenshots, on this day and duplicates.</li><li><strong>Duplicates:</strong> lists likely copies across accounts. It never deletes anything.</li><li><strong>Select and download:</strong> tick photos that Vision shows and download them.</li><li><strong>Phone layout:</strong> smaller rows, larger touch targets and a settings page that fits.</li><li><strong>Viewer:</strong> swipe, zoom, download and faster stepping. It stays off by default.</li><li>Automatic tests of the page itself, run on GitHub for every change.</li></ul>
+<p>Changed</p>
+<ul><li>New permission: <code>downloads</code>, used only when you press Download.</li></ul>
+
+<h3 id="changelog-420-2026-12-01"><a href="#changelog-420-2026-12-01">4.2.0 (2026-12-01)</a></h3>
+<p>Added</p>
+<ul><li><strong>On this day:</strong> photos from today's date in earlier years, from the accounts in your timeline.</li><li><strong>Storage by account:</strong> click the combined total to see each account.</li><li>Day headings in search, people and album results.</li><li>A notice when Google's answers stop making sense, with a link to report it.</li></ul>
+<p>Improved</p>
+<ul><li>A new photo no longer makes Vision read the whole account again. It reads recent months, and the whole account once a week.</li><li>People and albums show at once from a cache and are checked again in the background. Their names and titles are now stored on your computer (see <a href="#privacy">privacy</a>).</li><li>Tabs left open for long renew their session by themselves.</li><li>Photos are placed on the day they were taken where they were taken, not in your computer's time zone.</li><li>Clearer error messages.</li></ul>
+
+<h3 id="changelog-412-2026-12-01"><a href="#changelog-412-2026-12-01">4.1.2 (2026-12-01)</a></h3>
+<ul><li>Added <code>vision.crx</code> and an experimental Android guide. The extension's code is unchanged.</li><li>Licensed under AGPL-3.0, with the license included in the downloads.</li></ul>
+
+<h3 id="changelog-411-2026-12-01"><a href="#changelog-411-2026-12-01">4.1.1 (2026-12-01)</a></h3>
+<p>First public release.</p>
+<ul><li>Renamed the extension folder to <code>vision</code>. If you loaded the old <code>gphotos-merge</code> folder, remove it in <code>chrome://extensions</code>, load <code>vision</code> and choose your accounts again.</li><li>Set the minimum Chrome version to 123.</li><li>Added documentation.</li></ul>
+
+<h3 id="changelog-41"><a href="#changelog-41">4.1</a></h3>
+<ul><li>Justified photo grid with real photo shapes and video lengths.</li><li>The same-tab viewer is off by default.</li><li>Fixed the combined storage display being cut off.</li></ul>
+
+<h3 id="changelog-40"><a href="#changelog-40">4.0</a></h3>
+<ul><li>Merged albums.</li><li>Optional same-tab viewer, with Google's own editor for the owning account.</li></ul>
+
+<h3 id="changelog-31"><a href="#changelog-31">3.1</a></h3>
+<ul><li>Small info popup showing which accounts a person is missing from.</li></ul>
+
+<h3 id="changelog-30"><a href="#changelog-30">3.0</a></h3>
+<ul><li>Merged people across accounts, and unnamed faces from other accounts.</li><li>Combined storage.</li><li>Renamed to Vision.</li></ul>
+
+<h3 id="changelog-21"><a href="#changelog-21">2.1</a></h3>
+<ul><li>Month and day headings for photos from other accounts.</li></ul>
+
+<h3 id="changelog-20"><a href="#changelog-20">2.0</a></h3>
+<ul><li>Combined search, one date slider across accounts, and a settings popup.</li></ul>
+
+<h3 id="changelog-10"><a href="#changelog-10">1.0</a></h3>
+<ul><li>One timeline across accounts, with an account picker.</li></ul>
+
+<p class="source"><a href="https://github.com/Shashwat-Gupta57/Vision/blob/main/CHANGELOG.md">Read or improve this page on GitHub</a></p>
+</article>
+  </main>
+</div>
+
+<footer>
+  <p>Vision is an unofficial project, not affiliated with or endorsed by Google. Google Photos is a trademark of Google LLC.</p>
+  <nav aria-label="Footer">
+    <a href="../">Home</a>
+    <a href="https://github.com/Shashwat-Gupta57/Vision/issues">Report a problem</a>
+    <a href="https://github.com/Shashwat-Gupta57/Vision/tree/web#photos">Photo credits</a>
+  </nav>
+</footer>
+</body>
+</html>
