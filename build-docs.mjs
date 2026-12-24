@@ -1,5 +1,7 @@
 // Writes docs/index.html from the Markdown in the main branch's docs folder, so the two never differ.
-// Run in the project's web folder: node build-docs.mjs
+// Also stamps script and style links in both pages, so caches never mix old files with new ones.
+// Run in the project's web folder before every publish: node build-docs.mjs
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const REPO = 'https://github.com/Shashwat-Gupta57/Vision';
@@ -81,8 +83,11 @@ const articles = DOCS.map((id) => {
 }).join('\n\n');
 const nav = GROUPS.map(([name, docs]) => `<div><h2>${name}</h2><ul>${docs.map(([id, title]) => `<li><a href="#${id}">${title}</a></li>`).join('')}</ul></div>`).join('\n');
 
-const page = read('./docs.template.html').replace('{{nav}}', () => nav).replace('{{articles}}', () => articles);
+const stamp = (html) => html.replace(/((?:href|src)="(?:\.\.\/)?)([\w-]+\.(?:js|css))(?:\?v=\w+)?"/g, (_, start, file) => `${start}${file}?v=${createHash('sha256').update(read(`./${file}`)).digest('hex').slice(0, 8)}"`);
+
+const page = stamp(read('./docs.template.html')).replace('{{nav}}', () => nav).replace('{{articles}}', () => articles);
 const ids = new Set([...page.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
 for (const [, to] of page.matchAll(/href="#([^"]+)"/g)) if (!ids.has(to)) throw new Error(`Broken link: #${to}`);
 writeFileSync(new URL('./docs/index.html', import.meta.url), page);
+writeFileSync(new URL('./index.html', import.meta.url), stamp(read('./index.html')));
 console.log(`docs/index.html: ${DOCS.length} documents, ${ids.size} anchors`);

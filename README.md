@@ -21,7 +21,7 @@ The text around the documents is in `docs.template.html`.
 
 ## Publish
 
-Commit on `web`, then:
+Run `node build-docs.mjs`, which also gives changed scripts and styles a new address so Cloudflare can't serve old ones. Commit on `web`, then:
 
 ```
 git push origin web web:gh-pages
