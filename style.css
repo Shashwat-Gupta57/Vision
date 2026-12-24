@@ -16,7 +16,7 @@ body { background: var(--paper); color: var(--ink); font: 400 clamp(1rem, .95rem
 img { display: block; max-width: 100%; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--c); outline-offset: 4px; border-radius: 4px; }
-h1, h2, .merge-after, .years-now, .storage strong { font-stretch: 116%; font-weight: 580; letter-spacing: -.04em; line-height: 1; text-wrap: balance; }
+h1, h2, .years-now, .storage strong { font-stretch: 116%; font-weight: 580; letter-spacing: -.04em; line-height: 1; text-wrap: balance; }
 h2.big { font-size: clamp(2.6rem, 7.4vw, 7.5rem); }
 h3 { font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2.1rem); font-stretch: 108%; font-weight: 600; letter-spacing: -.025em; line-height: 1.1; text-wrap: balance; }
 p { text-wrap: pretty; }
@@ -62,19 +62,22 @@ section { scroll-margin-top: 72px; }
 .plates i:nth-child(2) { background-color: #f0f; transform: translate3d(calc(var(--k) * 74px + var(--px, 0) * 14px), calc(var(--k) * -18px + var(--py, 0) * 4px), 0) rotate(calc(var(--k) * 4deg)); }
 .plates i:nth-child(3) { background-color: #ff0; transform: translate3d(calc(var(--k) * -8px + var(--px, 0) * 3px), calc(var(--k) * 84px + var(--py, 0) * 14px), 0) rotate(calc(var(--k) * 1.5deg)); }
 
-/* Accounts joining */
-.merge { height: 380vh; }
-.merge-pin { position: sticky; top: 0; height: 100vh; overflow: clip; display: grid; grid-template-rows: auto minmax(0, 1fr); }
-.merge-copy { display: grid; padding: clamp(76px, 11vh, 120px) var(--gutter) 0; text-align: center; }
-.merge-copy > * { grid-area: 1 / 1; font-size: clamp(1.8rem, 4vw, 4rem); }
-.merge-after { opacity: 0; }
+/* The story: one account becomes four, and one again */
+.story { height: 900vh; }
+.story-pin { position: sticky; top: 0; height: 100vh; overflow: clip; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.caps { display: grid; padding: clamp(64px, 9vh, 100px) var(--gutter) 0; text-align: center; }
+.cap { grid-area: 1 / 1; align-self: end; font-size: clamp(2.1rem, 5vw, 5.2rem); font-stretch: 116%; font-weight: 580; letter-spacing: -.04em; line-height: 1; text-wrap: balance; }
+.cap.split { transition: none; }
+.js .cap { opacity: 0; }
 .stage { position: relative; margin-top: clamp(12px, 3vh, 36px); perspective: 1600px; }
 .stage .frame { position: absolute; background: #fff; box-shadow: 0 0 0 1px #0b0b0f14, 0 40px 90px -30px #1b2a4a40; border-radius: 14px; opacity: 0; }
-.stage .day, .stage .name { position: absolute; white-space: nowrap; font-weight: 600; font-size: .95rem; line-height: 1; }
-.stage .name { z-index: 5; font-size: clamp(1rem, 1.6vw, 1.4rem); transform: translateX(-50%); }
+.stage .day { position: absolute; white-space: nowrap; font-weight: 600; font-size: .95rem; line-height: 1; opacity: 0; }
+.stage .meter { position: absolute; z-index: 5; left: 0; top: 0; display: grid; grid-template-columns: 1fr auto; gap: 9px 12px; font-size: clamp(.82rem, 1.1vw, 1.05rem); font-weight: 600; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; opacity: 0; }
+.meter i { grid-column: 1 / -1; height: 8px; border-radius: 8px; background: linear-gradient(var(--ink-c), var(--ink-c)) 0 / var(--fill, 0%) no-repeat #e6e8ec; }
+.stage .tag { position: absolute; z-index: 6; left: 0; top: 0; padding: .7em 1.1em; border-radius: 99px; background: var(--ink); color: #fff; font-size: clamp(1rem, 1.7vw, 1.6rem); font-weight: 620; font-stretch: 108%; line-height: 1; white-space: nowrap; opacity: 0; }
 .tile { position: absolute; left: 0; top: 0; will-change: transform; transform-origin: 0 0; }
 .tile img { width: 100%; height: 100%; object-fit: cover; }
-.tile::after { content: ''; position: absolute; inset: 0; background: var(--plate); mix-blend-mode: lighten; opacity: var(--t, 1); }
+.tile::after { content: ''; position: absolute; inset: 0; background: var(--plate); mix-blend-mode: var(--blend, lighten); opacity: var(--t, 1); }
 .rail { position: absolute; width: 26px; opacity: 0; }
 .rail i { position: absolute; right: 8px; width: 4px; border-radius: 4px; }
 .rail b { position: absolute; right: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); }
@@ -139,6 +142,7 @@ input[type=range]:is(:hover, :active)::-webkit-slider-thumb { scale: 1.2; }
 .storage-demo i:nth-child(1) { background: var(--c); }
 .storage-demo i:nth-child(2) { background: var(--m); transition-delay: .12s; }
 .storage-demo i:nth-child(3) { background: var(--y); transition-delay: .24s; }
+.storage-demo i:nth-child(4) { background: #fff; transition-delay: .36s; }
 .js .storage:not(.in) i { width: 0; }
 
 .albums-demo { --k: 1; transition: --k 1.3s var(--out); }
@@ -203,7 +207,7 @@ input[type=range]:is(:hover, :active)::-webkit-slider-thumb { scale: 1.2; }
 
 /* End */
 .end { position: relative; display: grid; place-content: center; justify-items: center; gap: 3rem; min-height: 100svh; padding: 120px var(--gutter); text-align: center; overflow: clip; }
-.end h2 { font-size: clamp(3rem, 10vw, 11rem); }
+.end h2 { max-width: 10em; font-size: clamp(2.9rem, 8.4vw, 9.4rem); }
 .end > :not(canvas) { position: relative; }
 .end .btn { font-size: 1.2em; }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px 60px; padding: 36px var(--gutter); font-size: .95rem; color: var(--quiet); }
@@ -216,8 +220,7 @@ footer a:hover { color: var(--ink); text-decoration: underline; }
   .nav nav a:not(:nth-child(1), :nth-child(4), :nth-child(5)) { display: none; }
   .hero { grid-template-columns: minmax(0, 1fr); padding-top: 110px; gap: 56px; }
   .plates { justify-self: center; max-width: 78vw; }
-  .merge { height: 320vh; }
-  .merge-copy > * { font-size: 2.1rem; }
+  .story { height: 760vh; }
   .mosaic article { grid-column: 1 / -1; min-height: 440px; }
   .window-copy, .install { grid-template-columns: minmax(0, 1fr); }
   .install-head { position: static; }
@@ -229,5 +232,10 @@ footer a:hover { color: var(--ink); text-decoration: underline; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .story, .story-pin { height: auto; }
+  .story-pin { position: static; }
+  .caps { row-gap: 1.2rem; }
+  .js .cap { grid-area: auto; opacity: 1; font-size: clamp(1.6rem, 3vw, 3rem); }
+  .stage { height: 80vh; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
