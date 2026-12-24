@@ -11,8 +11,8 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../img/icon.png">
 <link rel="preload" href="../mona-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=4c235a2b">
-<link rel="stylesheet" href="../docs.css?v=c55b7320">
+<link rel="stylesheet" href="../style.css?v=92b4a730">
+<link rel="stylesheet" href="../docs.css?v=3f5111a4">
 <script>document.documentElement.classList.add('js')</script>
 <script src="../base.js?v=ddfb5c83" defer></script>
 <script src="../docs.js?v=1f0c6181" defer></script>
@@ -48,7 +48,6 @@
 <div><h2>Project</h2><ul><li><a href="#open-source">Open source</a></li><li><a href="#development">Development</a></li><li><a href="#changelog">Changelog</a></li></ul></div>
   </nav>
   <main id="main">
-    <p class="note">These docs describe version 5, which is finished in the source code and comes with the next release. The current download is 4.1.2. Parts marked <span class="badge">Version 5</span> are not in it yet.</p>
     <div class="found" role="status" hidden></div>
 <article>
 
@@ -82,15 +81,15 @@
 <p>Open the account with your <strong>newest</strong> photos and scroll. When its photos end, the next older account continues below, under its email address, with month and day headings. Rows keep each photo's real shape, as in Google's own grid. Videos show their length.</p>
 <p>Here accounts follow one another and are not mixed by date. An account whose newest photo is newer than the current account's is left out, so start from the newest account or use the Vision window.</p>
 
-<h3 id="usage-vision-window"><a href="#usage-vision-window">Vision window</a> <span class="badge">Version 5</span></h3>
+<h3 id="usage-vision-window"><a href="#usage-vision-window">Vision window</a></h3>
 <p>The <strong>Vision</strong> button at the bottom right opens all your accounts together, whichever account you are in.</p>
 <div class="table"><table><thead><tr><th>Tab</th><th>Shows</th></tr></thead><tbody><tr><td>All photos</td><td>Every account mixed by date, with a month list to jump</td></tr><tr><td>Favourites</td><td>Favourites of every account</td></tr><tr><td>Videos, Screenshots</td><td>What Google's own search returns for those words, so results may be incomplete or depend on the account's language</td></tr><tr><td>On this day</td><td>Photos from today's date in earlier years</td></tr><tr><td>Duplicates</td><td>Likely copies, after you press <strong>Look for duplicates</strong></td></tr></tbody></table></div>
 <p><strong>Copies</strong> have the same file key and size in Google Photos. <strong>Possible copies</strong> were taken at the same moment with the same size, in different accounts. Vision only lists them: compare them, then delete in the owning account.</p>
 
-<h3 id="usage-select-and-download"><a href="#usage-select-and-download">Select and download</a> <span class="badge">Version 5</span></h3>
+<h3 id="usage-select-and-download"><a href="#usage-select-and-download">Select and download</a></h3>
 <p>Hover over a photo that Vision shows and click its circle (on a phone, tap the circle). While something is selected, clicking a photo selects it. Press <strong>Download</strong> to save the files, or <strong>Clear</strong>. Photos in Google's own grid can't be selected this way.</p>
 
-<h3 id="usage-on-this-day"><a href="#usage-on-this-day">On this day</a> <span class="badge">Version 5</span></h3>
+<h3 id="usage-on-this-day"><a href="#usage-on-this-day">On this day</a></h3>
 <p>When the accounts in your timeline have photos from today's date in earlier years, a small button appears at the bottom of the timeline. Click it to see them by year, or ✕ to hide it for today.</p>
 
 <h3 id="usage-date-slider"><a href="#usage-date-slider">Date slider</a></h3>
@@ -286,7 +285,7 @@ npm run test:page</code></pre>
 
 <h2 id="changelog"><a href="#changelog">Changelog</a></h2>
 
-<h3 id="changelog-500-2026-12-01"><a href="#changelog-500-2026-12-01">5.0.0 (2026-12-01)</a></h3>
+<h3 id="changelog-500-2026-12-24"><a href="#changelog-500-2026-12-24">5.0.0 (2026-12-24)</a></h3>
 <p>Added</p>
 <ul><li><strong>Vision window:</strong> a Vision button opens every account together, mixed by date, from whichever account is open. It has tabs for all photos, favourites, videos, screenshots, on this day and duplicates.</li><li><strong>Duplicates:</strong> lists likely copies across accounts. It never deletes anything.</li><li><strong>Select and download:</strong> tick photos that Vision shows and download them.</li><li><strong>Phone layout:</strong> smaller rows, larger touch targets and a settings page that fits.</li><li><strong>Viewer:</strong> swipe, zoom, download and faster stepping. It stays off by default.</li><li>Automatic tests of the page itself, run on GitHub for every change.</li></ul>
 <p>Changed</p>

@@ -20,8 +20,6 @@
 .side a:is(:hover, [aria-current]) { translate: 22px; }
 .side a[aria-current]::before { scale: 1; }
 
-.note { margin-bottom: 72px; padding: 20px 24px; background: var(--mist); }
-.badge { display: inline-block; padding: .3em .7em; border-radius: 99px; background: var(--y); color: var(--ink); font-size: .85rem; font-weight: 620; font-stretch: 100%; letter-spacing: 0; line-height: 1.1; vertical-align: middle; white-space: nowrap; }
 article + article { margin-top: clamp(96px, 17vh, 170px); }
 article :is(h2, h3, h4) { scroll-margin-top: 36px; text-wrap: balance; }
 article :is(h2, h3, h4) a { text-decoration: none; }
@@ -35,7 +33,7 @@ article li { padding-left: .3em; }
 article li + li { margin-top: .55rem; }
 article li::marker { font-weight: 640; }
 article strong { font-weight: 660; }
-article p a, article li a, article td a, .note a { text-underline-offset: .2em; text-decoration-thickness: 1.5px; text-decoration-color: var(--c); }
+article p a, article li a, article td a { text-underline-offset: .2em; text-decoration-thickness: 1.5px; text-decoration-color: var(--c); }
 article :is(p, li, td) a:hover { text-decoration-color: var(--m); }
 article code { font: 500 .92em ui-monospace, 'Cascadia Code', Consolas, monospace; padding: .12em .38em; border-radius: 5px; background: var(--mist); overflow-wrap: anywhere; }
 article pre { padding: 20px 24px; background: var(--ink); color: #fff; overflow-x: auto; line-height: 1.6; }
@@ -64,7 +62,7 @@ figure .lines { fill: none; stroke-width: 4; stroke-linecap: round; stroke-dasha
 .shot { width: min(330px, 100%); height: auto; border-radius: 14px; }
 figcaption { margin-top: 1rem; font-size: .95rem; color: var(--quiet); }
 
-.searching :is(article, .note) { display: none; }
+.searching article { display: none; }
 .found { display: grid; gap: 4px; min-height: 70vh; align-content: start; }
 .found[hidden] { display: none; }
 .found a { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: baseline; margin: 0 -22px; padding: 20px 22px; text-decoration: none; transition: background .25s; }

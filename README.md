@@ -27,8 +27,6 @@ Run `node build-docs.mjs`, which also gives changed scripts and styles a new add
 git push origin web web:gh-pages
 ```
 
-When version 5 is released, update the "Next, a window onto all of it" section in `index.html`, the note in `docs.template.html` and `FROM_V5` in `build-docs.mjs`.
-
 ## Photos
 
 From Unsplash, under the [Unsplash License](https://unsplash.com/license):

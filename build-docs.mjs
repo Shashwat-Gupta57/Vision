@@ -12,7 +12,6 @@ const GROUPS = [
   ['Project', [['open-source', 'Open source'], ['development', 'Development'], ['changelog', 'Changelog']]],
 ];
 const DOCS = GROUPS.flatMap(([, docs]) => docs.map(([id]) => id));
-const FROM_V5 = ['usage-vision-window', 'usage-select-and-download', 'usage-on-this-day']; // drop once version 5 is released
 
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const slug = (s) => s.toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-');
@@ -62,8 +61,7 @@ function toHtml(markdown, doc) {
       out.push(figure);
       const level = heading[1].length, id = level === 1 ? doc : `${doc}-${slug(heading[2])}`;
       figure = FIGURES[id] ?? '';
-      const badge = FROM_V5.includes(id) ? ' <span class="badge">Version 5</span>' : '';
-      out.push(`<h${level + 1} id="${id}"><a href="#${id}">${inline(heading[2])}</a>${badge}</h${level + 1}>`);
+      out.push(`<h${level + 1} id="${id}"><a href="#${id}">${inline(heading[2])}</a></h${level + 1}>`);
     } else if (block.startsWith('```')) out.push(`<pre tabindex="0"><code>${escape(lines.slice(1, -1).join('\n'))}</code></pre>`);
     else if (/^\|/.test(block)) out.push(`<div class="table"><table><thead><tr>${cells(lines[0]).map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${lines.slice(2).map((l) => `<tr>${cells(l).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
     else if (/^(- |\d+\. )/.test(block)) {

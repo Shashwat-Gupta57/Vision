@@ -153,7 +153,7 @@ input[type=range]:is(:hover, :active)::-webkit-slider-thumb { scale: 1.2; }
 .albums-demo img:nth-child(2) { transform: translate(calc(-50% + var(--k) * 34%), calc(-50% + var(--k) * 6%)) rotate(calc(var(--k) * 12deg)); }
 .albums-demo img:nth-child(3) { transform: translate(-50%, calc(-50% - var(--k) * 10%)) rotate(calc(var(--k) * -1deg)); }
 
-/* Version 5: on screens colour is light, and three lights make white */
+/* Vision window: on screens colour is light, and three lights make white */
 .window { position: relative; isolation: isolate; padding: clamp(110px, 20vh, 240px) var(--gutter); background: #000; color: #fff; overflow: clip; }
 .lights { position: absolute; inset: 0; z-index: -1; isolation: isolate; }
 .lights i { position: absolute; left: 50%; top: 62%; width: min(92vw, 1250px); aspect-ratio: 1; margin: calc(min(92vw, 1250px) / -2); border-radius: 50%; mix-blend-mode: screen; animation: drift 17s ease-in-out infinite alternate; }
