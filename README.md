@@ -8,7 +8,7 @@
 
 A Chrome extension that joins several accounts into one library, inside the normal Google Photos website.
 
-[**Download**](https://github.com/Shashwat-Gupta57/Vision/releases/latest/download/vision.zip) · [Install](docs/install.md) · [User guide](docs/usage.md) · [Troubleshooting](docs/troubleshooting.md) · [Changelog](CHANGELOG.md)
+[**Download**](https://github.com/Shashwat-Gupta57/Vision/releases/latest/download/vision.zip) · [Install](docs/install.md) · [User guide](docs/usage.md) · [How it works](docs/how-it-works.md) · [Troubleshooting](docs/troubleshooting.md) · [Changelog](CHANGELOG.md)
 
 </div>
 
