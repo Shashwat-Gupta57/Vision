@@ -46,7 +46,7 @@ function search() {
   }));
   if (!hits.length) make('p', '', found).textContent = `Nothing matches “${box.value.trim()}”. Try a single word, such as “album” or “slider”.`;
 }
-box.addEventListener('input', () => { search(); if (box.value) $('.docs-body').scrollIntoView({ block: 'start' }); });
+box.addEventListener('input', () => { search(); if (box.value) find.scrollIntoView({ block: 'start' }); });
 const leave = () => { box.value = ''; search(); };
 found.addEventListener('click', (e) => { if (e.target.closest('a')) leave(); }); // before the browser follows the link
 $('.side').addEventListener('click', leave);
